@@ -158,7 +158,7 @@ def run_extensions(args):
         actual = hashlib.sha256("".join(f"{i}\n" for i in frame.row_id).encode("ascii")).hexdigest()
         if actual != EXPECTED_FINGERPRINTS[name]:
             raise ValueError("Shared split identity mismatch.")
-    metrics = rule_training_metrics(ROOT / "report/d_validation/train_validation_rules.csv")
+    metrics = rule_training_metrics(ROOT / "results/tables/d_validation/train_validation_rules.csv")
     # One fixed re-fit each, not the original candidate searches. Predictions
     # are recreated here because other members' private files are not in Git.
     with threadpool_limits(limits=1):
@@ -228,11 +228,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "data/creditcard.csv")
     parser.add_argument("--preprocessing-code", type=Path, default=ROOT / "code")
-    parser.add_argument("--output", type=Path, default=ROOT / "report/d_validation")
+    parser.add_argument("--output", type=Path, default=ROOT / "results/tables/d_validation")
     parser.add_argument("--extensions", action="store_true", help="Run E04 fixed-rule coverage and error diagnostics.")
     args = parser.parse_args()
     if args.extensions:
-        if args.output == ROOT / "report/d_validation":
+        if args.output == ROOT / "results/tables/d_validation":
             args.output = ROOT / "data/d_extensions"
         run_extensions(args)
     else:

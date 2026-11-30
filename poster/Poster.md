@@ -1,10 +1,10 @@
 # Group 20 poster
 
-[Poster PDF](Poster.pdf) · [HTML source](Poster.html) · [Figure sources and checksums](FIGURE_MANIFEST.json)
+[Submitted purple-sidebar poster](Poster_PurpleSidebar.pdf) · [Three-minute talk](Presentation.md) · [Offline demo](../demo/ReviewQueue.html)
 
 The course requires one portrait page, 80 cm wide × 100 cm high. The PDF page size is 800 × 1000 mm.
 
-Use `Poster.pdf` for viewing, printing and submission. The static HTML source is used to rebuild the PDF.
+Use `Poster_PurpleSidebar.pdf` for the presentation and poster submission. The repository also holds the [modular poster](Poster.pdf), its [HTML source](Poster.html) and [figure manifest](FIGURE_MANIFEST.json), plus the [modular review](review-modular/Poster.pdf) and [three-column review](review-three-column/Poster.pdf) designs.
 
 The opening example shows how six hypothetical payments compete for two review slots. The main ULB test result and the wider review-budget panel connect that example to a staffing decision. Smaller panels cover uncertainty, history, PaySim and missed cases.
 
@@ -19,7 +19,7 @@ The opening example shows how six hypothetical payments compete for two review s
 
 The printed QR code points to the project repository.
 
-## Rebuild the poster
+## Rebuild the modular design
 
 From the repository root, use the [ARIS paper-poster-html scripts](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/tree/9f30e834d24a337dbdd06fb20a1150d4376dfa59/skills/paper-poster-html) with Python, Playwright Chromium and PyMuPDF installed. Set `POSTER_SKILL` to the local checkout's `skills/paper-poster-html` directory.
 

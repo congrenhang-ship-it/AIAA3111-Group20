@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card Fraud: Which Payments Should We Review?</title>
+<style>
+@page { size: 800mm 1000mm; margin: 0; }
+:root {
+/* ===== DESIGN TOKENS ===== */
+    /* The ONLY place color / font-size literals are allowed (style_check
+       rule 1 + 8 locate this block by the comment pair). Override token
+       VALUES here only — never restyle component rules with new literals.
+       To rebrand, edit these or load a tokens/*.json palette. */
+
+    /* Primary accent (header underline, card-highlight bar, section nums, .keyword) */
+    --accent:        #2D5F8B;
+    --accent-deep:   #1F4566;
+    --accent-light:  #E8F1F8;
+    --accent-soft:   #D7E5F0;
+
+    /* Secondary accent for "ours / best" emphasis (table .ours row, "★" callouts) */
+    --gold:          #C9A24A;
+    --gold-soft:     #FFF7E0;
+
+    /* Text */
+    --text-primary:   #1A1A1A;
+    --text-secondary: #555555;
+    --text-muted:     #888888;
+
+    /* Backgrounds */
+    --bg-page:        #FFFFFF;
+    --bg-card:        #FFFFFF;
+    --bg-card-tint:   #FAFAFB;
+    --bg-emphasis:    var(--accent-light);
+
+    /* Borders */
+    --border-soft:    #D8D8D8;
+    --border-strong:  var(--accent);
+
+    /* Screen-preview backdrop only — @media print overrides body to white.
+       Tokenized so no color literal escapes the token block (style_check rule 1). */
+    --bg-screen:      #2b2b2b;
+
+    /* Print sizes are 1mm times the scale below. */
+    --u: 1.6px;
+    --fs-1: calc(5.7 * var(--u));
+    --fs-2: calc(6.5 * var(--u));
+    --fs-3: calc(6.8 * var(--u));
+    --fs-4: calc(7.9 * var(--u));
+    --fs-5: calc(9.2 * var(--u));
+    --fs-6: calc(10.1 * var(--u));
+    --fs-7: calc(10.9 * var(--u));
+    --fs-8: calc(22 * var(--u));
+    --fs-9: calc(24 * var(--u));
+
+    /* Fonts. Override at :root if your venue mandates a specific family.
+       Whitelist (style_check rule 7): serif body, sans heads, mono code. */
+    --font-serif: "Charter", "Source Serif Pro", "Georgia", serif;
+    --font-sans:  "Inter", "Helvetica Neue", sans-serif;
+
+    /* Shadows & watermark ink — tokenized so rules 1/3 stay literal-free
+       (the faint radial page tint is the ONE allowed literal outside this
+       block; rule 5 validates it). */
+    --shadow-screen: 0 0 60px rgba(0, 0, 0, 0.5);
+    --shadow-card: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(45, 95, 139, 0.05);
+    --ornament-ink: rgba(45, 95, 139, 0.06);
+    /* ===== END DESIGN TOKENS ===== */
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { color:var(--text-primary); background:var(--bg-screen); font-family:var(--font-serif); }
+a { color:inherit; }
+.poster { width:calc(800 * var(--u)); margin:auto; padding:calc(12 * var(--u)) calc(18 * var(--u)) calc(12 * var(--u)); background:var(--bg-page); display:grid; gap:calc(4.3 * var(--u)); align-content:start; }
+.header { border-top:calc(2 * var(--u)) solid var(--accent); padding-top:calc(5 * var(--u)); }
+.masthead { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:calc(6 * var(--u)); }
+.course { font:750 var(--fs-3)/1.1 var(--font-sans); letter-spacing:.07em; color:var(--accent); }
+.title { font:800 var(--fs-9)/1.03 var(--font-sans); color:var(--accent-deep); margin-top:calc(2.5 * var(--u)); }
+.authors { font:650 var(--fs-4)/1.2 var(--font-sans); margin-top:calc(2.5 * var(--u)); }
+.repo-link { display:grid; justify-items:center; font:650 var(--fs-2)/1.1 var(--font-sans); color:var(--accent-deep); }
+.repo-link img { width:calc(29 * var(--u)); }
+p, li { font-size:var(--fs-4); line-height:1.22; }
+.intro { margin-top:calc(3 * var(--u)); }
+.section-title { color:var(--accent-deep); font:800 var(--fs-7)/1.12 var(--font-sans); }
+h3 { color:var(--accent-deep); font:750 var(--fs-4)/1.13 var(--font-sans); }
+.caption { font-size:var(--fs-2); line-height:1.2; color:var(--text-secondary); }
+.card-purpose { font-size:var(--fs-3); line-height:1.2; color:var(--text-secondary); }
+.hero-row { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr); margin-top:calc(5 * var(--u)); gap:calc(6 * var(--u)); }
+.toy,.hero { padding:calc(5 * var(--u)) calc(7 * var(--u)); display:grid; gap:calc(2.6 * var(--u)); }
+.toy { background:var(--accent-light); }
+.rank { display:grid; grid-template-columns:calc(38 * var(--u)) 1fr; align-items:center; gap:calc(3 * var(--u)); font:var(--fs-3)/1.1 var(--font-sans); }
+.tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:calc(1.8 * var(--u)); }
+.tile { background:var(--bg-page); text-align:center; padding:calc(2.1 * var(--u)) 0; color:var(--text-secondary); }
+.tile.reviewed { border-bottom:calc(1.4 * var(--u)) solid var(--accent); color:var(--accent-deep); font-weight:750; }
+.tile.hit { background:var(--gold-soft); }
+.hero { background:var(--accent-deep); color:var(--bg-page); border-top:calc(2 * var(--u)) solid var(--gold); }
+.hero .course { color:var(--accent-soft); }
+.hero-number { font:800 var(--fs-8)/1 var(--font-sans); color:var(--bg-page); }
+.hero-number span { font-size:var(--fs-7); }
+.hero-copy, .hero-missed, .bar-labels { font:var(--fs-3)/1.16 var(--font-sans); }
+.review-bar { height:calc(5 * var(--u)); background:var(--accent-soft); }
+.review-bar span { display:block; height:100%; width:11.27%; background:var(--gold); }
+.bar-labels { display:flex; justify-content:space-between; }
+.panel { min-width:0; border-top:calc(.9 * var(--u)) solid var(--accent); padding:calc(4 * var(--u)) calc(5 * var(--u)) 0; }
+.panel > * + * { margin-top:calc(2.3 * var(--u)); }
+.benchmark-row { display:grid; grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); gap:calc(9 * var(--u)); }
+.design { background:var(--bg-card-tint); }
+.flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(2 * var(--u)); list-style:none; }
+.flow li { background:var(--accent-light); padding:calc(2.3 * var(--u)); color:var(--accent-deep); font:var(--fs-3)/1.12 var(--font-sans); }
+.flow strong { display:block; }
+.result-table { border-collapse:collapse; width:100%; font:var(--fs-3)/1.1 var(--font-sans); font-variant-numeric:tabular-nums; }
+.result-table th,.result-table td { border-bottom:1px solid var(--border-soft); text-align:right; padding:calc(1.35 * var(--u)) calc(1.2 * var(--u)); }
+.result-table th:first-child,.result-table td:first-child { text-align:left; }
+.result-table tbody th { font-weight:500; }
+.result-table thead { background:var(--accent-light); color:var(--accent-deep); }
+.result-table .selected { background:var(--gold-soft); }
+.split-table td { white-space:nowrap; }
+.finding { background:var(--accent-light); color:var(--accent-deep); border-left:calc(1.2 * var(--u)) solid var(--accent); padding:calc(2.7 * var(--u)) calc(4 * var(--u)); }
+.budget { background:var(--bg-card-tint); padding-bottom:calc(3 * var(--u)); }
+.budget-grid { display:grid; grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr); gap:calc(8 * var(--u)); }
+.budget-grid > * + * { border-left:1px solid var(--border-soft); padding-left:calc(6 * var(--u)); }
+.budget-grid > * > * + * { margin-top:calc(2.2 * var(--u)); }
+.budget-callout { background:var(--gold-soft); padding:calc(3.3 * var(--u)); font:var(--fs-4)/1.15 var(--font-sans); color:var(--accent-deep); }
+.budget-callout strong { font-size:var(--fs-7); }
+.figure img { display:block; width:100%; }
+.queue-comparison { background:var(--bg-page); padding:calc(4 * var(--u)); }
+.queue-key { display:flex; flex-wrap:wrap; gap:calc(4 * var(--u)); font:var(--fs-3)/1.18 var(--font-sans); }
+.queue-key i { display:inline-block; margin-right:calc(1.8 * var(--u)); width:calc(4 * var(--u)); height:calc(4 * var(--u)); background:var(--accent-soft); }
+.queue-key span:first-of-type i { background:var(--gold); }
+.queue-row { margin-top:calc(3 * var(--u)); font:var(--fs-3)/1.1 var(--font-sans); }
+.queue-track { display:flex; margin-top:calc(1.2 * var(--u)); }
+.queue-track > * { padding:calc(2.4 * var(--u)) 0; text-align:center; background:var(--accent-soft); flex:1; }
+.queue-track b { flex:none; background:var(--gold); }
+.queue-track.half { width:50%; }
+.queue-track.half b { width:22.18%; }
+.queue-track.full b { width:11.27%; }
+.figure .caption { margin-top:calc(2 * var(--u)); }
+.conditions-row { display:grid; grid-template-columns:minmax(0,.67fr) minmax(0,1.33fr); grid-template-areas:"uncertainty history" "market history"; gap:calc(4 * var(--u)) calc(14 * var(--u)); }
+.uncertainty { grid-area:uncertainty; }
+.history { grid-area:history; }
+.market { grid-area:market; }
+.uncertainty,.market { position:relative; align-self:start; }
+.route-arrow { position:absolute; top:calc(4 * var(--u)); right:calc(-12.5 * var(--u)); width:calc(11 * var(--u)); height:calc(11 * var(--u)); border-radius:50%; display:grid; place-items:center; background:var(--accent-light); color:var(--accent-deep); font:750 var(--fs-6)/1 var(--font-sans); }
+.history-plots,.history-checks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(4 * var(--u)); }
+.history-checks > div + div { border-left:1px solid var(--border-soft); padding-left:calc(3 * var(--u)); }
+.history-checks > div > * + * { margin-top:calc(1.7 * var(--u)); }
+.diagnosis { border-top-color:var(--gold); }
+.diagnosis-grid { display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,1fr) minmax(0,.98fr); gap:calc(5 * var(--u)); }
+.diagnosis-grid > div + div { padding-left:calc(4 * var(--u)); border-left:1px solid var(--border-soft); }
+.diagnosis-grid > div > * + * { margin-top:calc(2.2 * var(--u)); }
+.diagnosis-grid .figure img { width:85%; margin-inline:auto; }
+.diagnosis-grid .follow-up { margin-top:calc(3.5 * var(--u)); padding-top:calc(2.5 * var(--u)); border-top:1px solid var(--border-soft); }
+.diagnosis-grid .follow-up > * + * { margin-top:calc(2.2 * var(--u)); }
+.diagnosis-grid > div:nth-child(2) .result-table th,.diagnosis-grid > div:nth-child(2) .result-table td { padding-block:calc(.95 * var(--u)); }
+.miss-example { background:var(--accent-light); padding:calc(4.7 * var(--u)); border-left:calc(1 * var(--u)) solid var(--accent); }
+.miss-meter { display:block; height:calc(3.5 * var(--u)); margin-top:calc(3.5 * var(--u)); background:var(--accent-soft); }
+.miss-meter > span { display:block; height:100%; width:.5%; background:var(--accent-deep); }
+.miss-example strong { display:block; color:var(--accent-deep); font:800 var(--fs-7)/1.05 var(--font-sans); margin-bottom:calc(2 * var(--u)); }
+.diagnosis-grid .result-table,.history-checks .result-table { font-size:var(--fs-2); }
+.takeaway { padding:calc(4 * var(--u)) calc(6 * var(--u)); background:var(--accent-light); border-left:calc(1.6 * var(--u)) solid var(--accent); }
+.decision-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(7 * var(--u)); list-style:none; margin-top:calc(2.7 * var(--u)); }
+.decision-steps li + li { border-left:1px solid var(--border-soft); padding-left:calc(5 * var(--u)); }
+.footer { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-soft); padding-top:calc(3 * var(--u)); color:var(--text-secondary); }
+.footer p,.footer a { font:var(--fs-2)/1.18 var(--font-sans); }
+@media screen and (max-width:1360px) { .poster { width:100%; } }
+@media screen and (max-width:830px) {
+  .poster { padding:calc(9 * var(--u)); }
+  .hero-row,.benchmark-row,.budget-grid,.conditions-row,.diagnosis-grid,.decision-steps { grid-template-columns:1fr; }
+  .conditions-row { grid-template-areas:"uncertainty" "history" "market"; }
+  .repo-link,.route-arrow { display:none; }
+  .diagnosis-grid > div + div,.budget-grid > * + * { border-left:0; padding-left:0; }
+}
+@media print {
+  :root { --u:1mm; }
+  html, body { margin:0; background:var(--bg-page); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .poster { width:800mm; height:1000mm; margin:0; }
+}
+</style>
+</head>
+<body>
+<main class="poster">
+
+<header class="header">
+  <div class="masthead">
+    <div><p class="course">AIAA 3111 &nbsp; / &nbsp; GROUP 20</p>
+    <h1 class="title">Credit Card Fraud: Which Payments Should We Review?</h1>
+    <p class="authors">Jingyang Yi · Shuhan Shen · Congren Hang · Zhanlin Chen</p></div>
+    <a class="repo-link" href="https://github.com/congrenhang-ship-it/AIAA3111-Group20"><img src="../assets/repository-qr.png" alt="QR code for the Group 20 project repository">Report and code</a>
+  </div>
+  <p class="intro body-text">Card issuers use automated checks to spot risky payments, and staff can look into selected cases. We test which payments staff should check first when time is limited.</p>
+  <div class="hero-row">
+    <section class="toy">
+      <h2 class="section-title">Six payments. Two slots.</h2>
+      <p class="caption">Gold cells mark known frauds. Only the first two are reviewed.</p>
+      <div class="rank"><b>Model A</b><div class="tiles"><span class="tile reviewed hit">B*</span><span class="tile reviewed hit">E*</span><span class="tile  ">C</span><span class="tile  ">A</span><span class="tile  ">D</span><span class="tile  ">F</span></div></div>
+      <div class="rank"><b>Model B</b><div class="tiles"><span class="tile reviewed hit">B*</span><span class="tile reviewed ">C</span><span class="tile  hit">E*</span><span class="tile  ">A</span><span class="tile  ">D</span><span class="tile  ">F</span></div></div>
+      <p class="caption"><strong>A finds both frauds.</strong> B leaves E outside the list.</p>
+    </section>
+    <section class="hero">
+      <p class="course">ULB HELD-OUT TEST · 1% CAPACITY</p>
+      <p class="hero-number">64 of 74 <span>frauds found</span></p>
+      <p class="hero-copy">Weighted LR’s first 568 review slots</p>
+      <div class="review-bar" role="img" aria-label="Of 568 reviewed payments, 64 were fraud and 504 were normal"><span></span></div>
+      <div class="bar-labels"><span><b>64</b> frauds</span><span><b>504</b> normal payments</span></div>
+      <p class="hero-missed"><strong>10 frauds</strong> fall below the cutoff.</p>
+    </section>
+  </div>
+</header>
+<div class="benchmark-row">
+<section class="panel design">
+  <h2 class="section-title">1. Build the list</h2> <p class="card-purpose">Clean the data (<b>preprocessing</b>), train on early payments and test on later ones.</p>
+  <ol class="flow"><li><strong>Train</strong> Fit models</li><li><strong>Validate</strong> Choose settings</li><li><strong>Test</strong> Rank later payments</li></ol>
+  <table class="result-table split-table"><thead><tr><th scope="col">Dataset</th><th scope="col">Train</th><th scope="col">Validation</th><th scope="col">Test</th></tr></thead><tbody>
+<tr><th scope="row">ULB</th><td>170,235 / 342</td><td>56,745 / 57</td><td>56,746 / 74</td></tr>
+<tr><th scope="row">Handbook</th><td>292,139 / 1,752</td><td>145,315 / 1,291</td><td>145,739 / 1,280</td></tr>
+<tr><th scope="row">PaySim</th><td>379,109 / 326</td><td>127,377 / 64</td><td>128,873 / 413</td></tr>
+</tbody></table>
+  <p class="caption">Payments / frauds. ULB: deduplicated card data. Handbook: simulated card payments. PaySim: sampled mobile transfers.</p>
+  <p>The highest scores get the review slots. Break ties by row ID. The main test reviews 1%, rounded up.</p>
+  <p class="caption">Classifiers learn from known fraud and normal examples. K-means scores distance from a group center. <b>Isolation Forest (IF)</b> ranks unusually easy-to-isolate payments without using fraud labels to fit.</p>
+</section>
+<section class="panel comparison">
+  <h2 class="section-title">2. Same 568 reviews. Which list finds more?</h2>
+  <p class="card-purpose">On those later payments, each model gets 568 review slots. <b>Found</b> counts known frauds in the list. <b>Normal</b> counts other payments staff would check.</p>
+  <table class="result-table "><thead><tr><th scope="col">ULB ranking</th><th scope="col">AP</th><th scope="col">Found</th><th scope="col">Normal</th><th scope="col">Recall</th></tr></thead><tbody>
+<tr class="selected"><th scope="row">Weighted LR†</th><td>0.7475</td><td>64</td><td>504</td><td>86.49%</td></tr>
+<tr><th scope="row">Logistic regression</th><td>0.6909</td><td>64</td><td>504</td><td>86.49%</td></tr>
+<tr><th scope="row">Random forest</th><td><strong>0.7845</strong></td><td>64</td><td>504</td><td>86.49%</td></tr>
+<tr><th scope="row">Undersampled LR</th><td>0.3545</td><td>63</td><td>505</td><td>85.14%</td></tr>
+<tr><th scope="row">Decision tree</th><td>0.3012</td><td>45</td><td>523</td><td>60.81%</td></tr>
+<tr><th scope="row">Gaussian naïve Bayes</th><td>0.0578</td><td>44</td><td>524</td><td>59.46%</td></tr>
+<tr><th scope="row">Isolation Forest</th><td>0.0660</td><td>41</td><td>527</td><td>55.41%</td></tr>
+<tr><th scope="row">K-means distance</th><td>0.0460</td><td>37</td><td>531</td><td>50.00%</td></tr>
+</tbody></table>
+  <p class="caption">† Selected on validation. AP = average precision. Recall = share of all frauds found. LR = logistic regression.</p>
+  <p class="finding"><strong>Three methods tie at 64 frauds.</strong> Random forest leads in AP. A random list would find 0.74 frauds in expectation. Sorting by amount finds 3 and covers 46.56% of fraud amount.</p>
+</section></div>
+
+<section class="panel budget">
+  <h2 class="section-title">3. Is a longer list worth the extra reviews?</h2>
+  <p class="card-purpose">Keep the same ranking and change how many payments staff can check (<b>Top-K</b>). Compare the 284 and 568 bars, then see how much fraudulent spending each list covers.</p>
+  <div class="budget-grid">
+    <div>
+      <figure class="queue-comparison" aria-label="At 284 reviews, 63 frauds and 221 normal payments. At 568 reviews, 64 frauds and 504 normal payments.">
+        <div class="queue-key"><b>Weighted LR on ULB</b><span><i></i>Fraud found</span><span><i></i>Normal review</span></div>
+        <div class="queue-row"><strong>284 reviews</strong><div class="queue-track half"><b>63</b><span>221</span></div></div>
+        <div class="queue-row"><strong>568 reviews</strong><div class="queue-track full"><b>64</b><span>504</span></div></div>
+      </figure>
+      <table class="result-table "><thead><tr><th scope="col">Budget</th><th scope="col">Reviews</th><th scope="col">Found</th><th scope="col">Normal</th><th scope="col">Fraud amt.</th></tr></thead><tbody>
+<tr><th scope="row">0.1%</th><td>57</td><td>50</td><td>7</td><td>57.27%</td></tr>
+<tr><th scope="row">0.5%</th><td>284</td><td>63</td><td>221</td><td>69.37%</td></tr>
+<tr><th scope="row">1%</th><td>568</td><td>64</td><td>504</td><td>69.59%</td></tr>
+<tr><th scope="row">2%</th><td>1,135</td><td>65</td><td>1,070</td><td>69.69%</td></tr>
+</tbody></table><p class="caption">Fraud amt. = share of fraudulent spend represented in the list.</p>
+    </div>
+    <aside class="budget-side">
+      <div class="budget-callout"><strong>+284 reviews</strong><span> for <b>1 more fraud</b> from 0.5% to 1%.</span></div>
+      <h3>Can we merge two lists?</h3>
+      <p>Weighted LR and Isolation Forest share 40 frauds. Their union finds 65 in 1,036 reviews. At 568 slots, validation favored LR alone.</p>
+      <h3>Will a fixed cutoff fit the workload?</h3>
+      <table class="result-table "><thead><tr><th scope="col">ULB policy</th><th scope="col">Reviews</th><th scope="col">Found</th><th scope="col">Rate</th></tr></thead><tbody>
+<tr><th scope="row">Top 1%, weighted LR</th><td>568</td><td>64</td><td>1.00%</td></tr>
+<tr><th scope="row">Fixed score, weighted LR</th><td>453</td><td>63</td><td>0.80%</td></tr>
+<tr><th scope="row">Fixed score, Isolation Forest</th><td>374</td><td>36</td><td>0.66%</td></tr>
+</tbody></table>
+      <p class="caption">A score cutoff can change workload on later payments. Top 1% fixes the share sent to staff.</p>
+      <p><strong>Costs change the decision.</strong> If missing fraud costs 50× a normal review, ULB loss is 771 at 0.5% versus 1,004 at 1% (weighted LR).</p>
+    </aside>
+  </div>
+</section>
+<div class="conditions-row">
+<section class="panel uncertainty">
+    <span class="route-arrow" aria-hidden="true">→</span>
+    <h2 class="section-title">4. How steady is LR’s lead?</h2>
+    <p class="card-purpose">ULB: LR found <b>64</b>; IF found <b>41</b>. How much does that gap vary across samples?</p>
+    <table class="result-table "><thead><tr><th scope="col">Weighted LR − IF</th><th scope="col">Gap</th><th scope="col">95% interval</th></tr></thead><tbody>
+<tr><th scope="row">Recall, rows</th><td>31.08 pp</td><td>20.83–41.78</td></tr>
+<tr><th scope="row">Recall, time blocks</th><td>31.08 pp</td><td>18.69–44.24</td></tr>
+<tr><th scope="row">AP, time blocks</th><td>0.6815</td><td>0.5469–0.7926</td></tr>
+</tbody></table>
+    <p class="caption">Both recall intervals favor LR. The fitted models stay fixed across 500 row draws and 200 half-hour block draws. pp = percentage points.</p>
+  </section>
+<section class="panel history">
+  <h2 class="section-title">5. Do past payments help the rankings?</h2>
+  <p class="card-purpose">On <b>Handbook</b>, keep IF as a comparison that can train without fraud labels. Add past activity on the left (<b>feature ablation</b>); hide some on the right.</p>
+  <div class="history-plots"><figure class="figure"><img src="../assets/context.png" data-source="paper" data-asset-id="context" alt="Handbook performance across five feature sets."><figcaption class="caption">Handbook · 1,458 reviews. LR finds 346 frauds with current details, 334 with both histories, and 333 after adding past links.</figcaption></figure><figure class="figure"><img src="../assets/stress.png" data-source="paper" data-asset-id="stress" alt="Handbook AP and recall as event history is removed."><figcaption class="caption">With 30% of past events missing, LR finds 334–337. Isolation Forest drops from 139 to 77–82. Shading spans three repeats.</figcaption></figure></div>
+  <div class="history-checks">
+    <div><h3>Do recent payments help?</h3>
+    <p>Three-payment patterns raise both-history LR from 334 to 351 detections with or without their order. Relative amount finds 255 versus 346 by amount alone, with 46 unique detections.</p></div>
+    <div><h3>Late labels and first-time customers</h3>
+    <table class="result-table "><thead><tr><th scope="col">Handbook LR snapshot</th><th scope="col">Static</th><th scope="col">0d</th><th scope="col">1d</th><th scope="col">7d</th></tr></thead><tbody>
+<tr><th scope="row">Frauds found / 1,458 reviews</th><td>334</td><td>341</td><td>339</td><td>340</td></tr>
+</tbody></table>
+    <p class="caption">Weekly development snapshots were held fixed on test. The 26 new-customer payments contain no frauds; no test payment uses a new terminal.</p></div>
+  </div>
+</section>
+<section class="panel market">
+    <span class="route-arrow" aria-hidden="true">←</span>
+    <h2 class="section-title">6. What changes on PaySim?</h2>
+    <p class="card-purpose">Fit the models on mobile payments. Which finds more fraud in the <b>top 1%</b>?</p>
+    <table class="result-table "><thead><tr><th scope="col">PaySim ranking</th><th scope="col">AP</th><th scope="col">Found / 413</th></tr></thead><tbody>
+<tr><th scope="row">Isolation Forest</th><td>0.0447</td><td><strong>102</strong></td></tr>
+<tr><th scope="row">Amount</th><td><strong>0.0798</strong></td><td>94</td></tr>
+<tr><th scope="row">Weighted LR</th><td>0.0634</td><td>80</td></tr>
+</tbody></table>
+    <p class="finding"><strong>IF finds 102; LR finds 80.</strong> IF leads at 1% (1,289 reviews). Sorting by amount leads by AP across the full list.</p>
+  </section>
+</div>
+
+<section class="panel diagnosis">
+  <h2 class="section-title">7. What does the review list miss?</h2>
+  <p class="card-purpose">From left to right: check what the model learns from, use <b>Apriori</b> to flag patterns, then use <b>GMM</b> to find groups the list overlooks.</p>
+  <div class="diagnosis-grid">
+    <div><h3>What does the model learn from?</h3>
+    <table class="result-table "><thead><tr><th scope="col">Training labels used</th><th scope="col">5%</th><th scope="col">10%</th><th scope="col">25%</th><th scope="col">50%</th><th scope="col">100%</th></tr></thead><tbody>
+<tr><th scope="row">Found</th><td>55–58</td><td>55–60</td><td>60–63</td><td>63–64</td><td>64</td></tr>
+</tbody></table><figure class="figure"><img src="supervision.png" data-source="paper" data-asset-id="supervision" alt="Label-availability curves and permutation importance for ULB."><figcaption class="caption">ULB, top 1%. Three samples per label share. In the bar chart, shuffle one column at a time and see how much the whole ranking worsens (AP drop).</figcaption></figure>
+    <p>Shuffling amount hurts the ranking most (AP drops 0.3695). The model puts a normal payment 3rd and a fraud 783rd, outside the 568 review slots.</p></div>
+    <div><h3>Apriori: Which patterns flag fraud?</h3>
+    <p class="caption">Apriori combines common conditions to find patterns linked to fraud.</p>
+    <table class="result-table "><thead><tr><th scope="col">ULB rules added</th><th scope="col">Flagged</th><th scope="col">Frauds</th><th scope="col">Extra frauds</th></tr></thead><tbody>
+<tr><th scope="row">First rule</th><td>3,846</td><td>52</td><td>52</td></tr>
+<tr><th scope="row">First two</th><td>21,161</td><td>71</td><td>19</td></tr>
+<tr><th scope="row">First three</th><td>22,794</td><td>71</td><td>0</td></tr>
+<tr><th scope="row">All 21</th><td>56,053</td><td>74</td><td>—</td></tr>
+</tbody></table>
+    <p class="caption">Count each flagged payment once. Rule 1: 1.35% confidence, 10.37× lift.</p>
+    <p>56,053 flags exceed 568 slots. They include all 10 LR misses and 504 false alarms. A Handbook rule flags amounts ≥65.22 and ≥1.2× the customer’s 7-day mean (514 frauds in 28,997 flags).</p>
+    <section class="follow-up">
+    <h3>Can checking more kinds of cases help?</h3>
+    <table class="result-table "><thead><tr><th scope="col">Handbook feedback</th><th scope="col">Static</th><th scope="col">Updates</th><th scope="col">Updates + exploration</th></tr></thead><tbody>
+<tr><th scope="row">Frauds found</th><td>346</td><td>345</td><td>343–344</td></tr>
+</tbody></table>
+    <p class="caption">In this simulation, staff check 100 a day and get labels two days later. Exploring cases found no extra frauds.</p>
+    </section></div>
+    <div><h3>Who gets left out of the list?</h3>
+    <table class="result-table "><thead><tr><th scope="col">Handbook scenario</th><th scope="col">Frauds</th><th scope="col">LR found</th><th scope="col">IF found</th><th scope="col">Rule matches</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>73</td><td>70</td><td>7</td><td>73</td></tr>
+<tr><th scope="row">2 · terminal compromise</th><td>800</td><td>4</td><td>9</td><td>650</td></tr>
+<tr><th scope="row">3</th><td>407</td><td>260</td><td>123</td><td>399</td></tr>
+</tbody></table>
+    <p class="miss-example"><strong>4 of 800 found</strong>LR found four frauds linked to compromised terminals. Rules matched 650 with no review limit.<span class="miss-meter" aria-hidden="true"><span></span></span></p>
+    <p class="miss-example"><strong>0 of 141 found</strong>GMM (Gaussian mixture model) groups similar payments by amount and recent activity. The LR list gave this low-amount group two slots. Both were normal.<span class="miss-meter" aria-hidden="true"></span></p>
+</div>
+  </div>
+</section>
+
+<section class="takeaway">
+  <h2 class="section-title">What should the review team do?</h2>
+  <ul class="decision-steps">
+    <li><b>Set the queue size from staffing.</b><br>Ask how many cases staff can finish per shift. On ULB, moving from 284 to 568 reviews adds one fraud and 283 normal payments.</li>
+    <li><b>Measure the value of each review.</b><br>At the same workload, compare frauds found, normal reviews and fraud amount covered. Weigh the cost of a normal review against the cost of missing fraud.</li>
+    <li><b>Watch for changes and blind spots.</b><br>Retest on later payments when history is missing or payment types change. PaySim had a different leader; the Handbook list missed most terminal fraud.</li>
+  </ul>
+</section>
+<footer class="footer">
+  <p>One ULB test period and two simulations. Cost ratios are assumed.</p>
+  <a href="https://www.hkma.gov.hk/media/eng/img/key-functions/banking-stability/supervisory-policy-manual/CR-S-5.pdf#page=32">Banking context: HKMA CR-S-5 §5.4 ↗</a>
+  <a href="https://github.com/congrenhang-ship-it/AIAA3111-Group20">Report, code and data instructions ↗</a>
+</footer>
+</main>
+</body>
+</html>

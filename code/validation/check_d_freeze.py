@@ -65,7 +65,7 @@ def verify(reference, replay, lock_path, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference", type=Path, default=Path("report/d_validation"))
+    parser.add_argument("--reference", type=Path, default=Path("results/tables/d_validation"))
     parser.add_argument("--replay", type=Path, required=True)
     parser.add_argument("--lock", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("results/tables/d_freeze.json"))

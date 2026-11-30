@@ -1,0 +1,9 @@
+# Three-minute poster talk
+
+Hi, we’re Group 20. Our project is about helping a fraud review team decide which payments to check first when they only have time to check a few. Let me show you what that means. Look at these six payments. B and E are fraud, and you only have time to check two. If B and E come first, you catch both. If E comes third, you miss it. So we wanted to find out which way of ordering payments makes the best use of those spots.
+
+We started with real card payments. We trained our models on earlier payments, then gave each model the same number of spots on later payments. The model we picked found **64 out of 74 frauds**. But what if the team could check twice as many payments? In our test, doubling the list caught **just one more fraud**. That gives the team something concrete to weigh when deciding how long the list should be.
+
+Then we asked what could make us change the way we build that list. Our real card data shows us each payment on its own. What if we could also see a customer’s earlier payments? We used simulated card payments to test that, and adding history actually caught fewer frauds in our main comparison. We also wanted to know whether our choice would hold up in a different kind of payment. So we trained the models again on mobile payments, and the model that looked for unusual activity caught more fraud at the same workload.
+
+Even once you’ve picked a list, there’s one more thing worth checking. The total tells you how many frauds you caught, so we went back and looked at **which ones we missed**. In the card simulation, the list caught almost none of the frauds involving compromised payment terminals. That’s something the overall number can hide. So our takeaway is simple. **Start with how many payments you can check, pick a list that works at that workload, and look at what’s slipping through.** Thank you.

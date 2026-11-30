@@ -331,7 +331,7 @@ def run_team_validation(data_path, output):
                              ("b_freeze.json", "c_improved.json", "d_freeze.json"))
     extension_path = tables / "c_extensions.json"
     g1_path = tables / "d_g1_reproduction.json"
-    rule_path = ROOT / "report/d_validation/train_validation_rules.csv"
+    rule_path = ROOT / "results/tables/d_validation/train_validation_rules.csv"
     b, c, d = map(read_json, (b_path, c_path, d_path))
     config = c["config"]
     for record in (b, config, d):

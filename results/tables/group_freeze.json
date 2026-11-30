@@ -29730,25 +29730,26 @@
     "code/classification.py": "f270dc197054144fa5287bdddc0705b04bc6a510288f6315f29e48bc57788398",
     "code/evaluation.py": "7ee905f3732144ce64bfae4b592c2d9b2579c04e40b76fff5cb653479ab1e825",
     "code/handbook.py": "90a885e64f72cf3ddb0add1cfc1881affc0ac3f02269cafd12be81cc5d21da88",
-    "code/main.py": "fe83fc7bf931d87f1112facf7f05126f9ca83070981d404eb82f3c4b91046f9e",
+    "code/main.py": "79d4608cb35fa044386f028da284827e5d7338c220c0f433c374029103660e43",
     "code/pattern_mining.py": "d8a153921a53242a4ae63d9b8d18284681a53ac810e1805fc64e5315e11caff0",
     "code/paysim.py": "f67e136b489f2e52082ba8de5046935396ec05720dfa5ae8a3cce138bff0c934",
     "code/preprocessing.py": "c8eefb9ad768089b597b52b351075ccb83a6bb5bdd956a203278aed766cd516e",
     "code/temporal.py": "cd5b37cc8c257b1a5a2a2b10d7645b5106589dded1f5d0f18d5c237a3b0f2c25",
     "code/unsupervised.py": "d08123198500c40771250c671f644bc8b905e12748a22decf6402001de5c992d",
-    "code/validation/check_d_freeze.py": "0ea8406e4824f14f2b8b6a990f0734c53fff71fafdd25d87dfa6a1200c685022",
+    "code/validation/check_d_freeze.py": "f47d0ddc7ca90127cdb71def95bf0104b186aae10da83123f9e80f0d51325cc2",
     "code/validation/run_b_validation.py": "9467479f94d5920802dc0d58525c5b0c2f9834b0f6fc385b5de9990252175b69",
-    "code/validation/run_d_validation.py": "55c1f68092de7a1b2b72001b0c9040b28166dc0e1c0fc10c60154e778e1ebec9",
+    "code/validation/run_d_validation.py": "64b57662bf2c2b5a53c3b462043e0abf29359d3219cd44fe0a26175eaa1a4b37",
     "code/validation/test_classification.py": "8a792349614f221d207ab356d7984170d9a14c4f5fdd5f8e5b06bdabf0799cb2",
     "code/workflows/download_data.py": "98596ff062e1fd98916b988393e0d01ec8db16347bcd4a8e0639892dd7d1f653",
-    "code/workflows/finalize.py": "32f8ec33914bb2bde5bef66e87eb0f54d9fe62d9e9280d434862f141776caf1b",
+    "code/workflows/finalize.py": "1a9ca0ab5454dd957e9a6fcde01dec9e6a63ef85739dfb80497430aa1ef1e30c",
     "results/tables/b_freeze.json": "470d9a2063a2bd8d45c1d24de84720fa217e6cf83072351a545309d86ade44ff",
     "results/tables/b_validation.json": "9c8789169f47a8caed5c78618ba90047865c8eb249923040ebccc23f0409c3c2",
     "results/tables/c_improved.json": "61d83f78c09708fe87c50d9ed3d693436b8e5e3cc8c02e12c6c8dffbe218cc86",
     "results/tables/c_extensions.json": "c9da9ae2e7d9f57e15e65095c78b3d45b56023e94adfbaa70e18f1e388191afd",
     "results/tables/d_freeze.json": "9204aaf587c8e2a1c03ef7f98c297f2bebad21b4f9db8c9a2e6a539847736059",
     "results/tables/handbook_a.json": "e63b71e06d44f6026a7c9872e5214a76ba63dc5452175c561caf58f9eb223aaf",
-    "report/d_validation/train_validation_rules.csv": "443ead5dc8fbf2dfcaa56c731b4593b95dd76a5ff89cabedf428335c1d6bc9f0"
+    "code/workflows/build_supplement.py": "e5acf34241d1b4332a777667cf91cf73ed484e880297c5bad49cf69593775d37",
+    "results/tables/d_validation/train_validation_rules.csv": "443ead5dc8fbf2dfcaa56c731b4593b95dd76a5ff89cabedf428335c1d6bc9f0"
   },
   "evaluation_revisions": [
     {
@@ -29894,6 +29895,50 @@
         "code/workflows/finalize.py"
       ],
       "reason": "Remove superseded baseline replay and unused technical packaging helpers, reuse hashing and evaluation utilities, and eliminate redundant sorting and exports. The experiment protocol and selected models are unchanged.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "move_supplementary_experiment_entrypoint",
+      "date": "2026-11-29",
+      "reference_commit": "d5e3c157f7f4c55250857c291d9b371b82c101fd",
+      "previous_freeze_sha256": "125936d4aec3943a10612327b711e4ad280d1d794a79feb957c32f55cfb2397a",
+      "changed_files": [
+        "code/build_supplement.py"
+      ],
+      "reason": "The supplemental experiment script moved from report/ to code/ without a source or numerical change. The recursive code fingerprint includes the new path.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "place_supplementary_entrypoint_with_workflows",
+      "date": "2026-11-29",
+      "reference_commit": "d5e3c157f7f4c55250857c291d9b371b82c101fd",
+      "previous_freeze_sha256": "b13e93de3f9931fad1927a9a0d926a9b6040dea856ea6ebcd205528c127eebcb",
+      "changed_files": [
+        "code/build_supplement.py",
+        "code/workflows/build_supplement.py"
+      ],
+      "reason": "Move the supplement entry point into code/workflows and adjust repository-root discovery.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "relocate_rule_validation_evidence",
+      "date": "2026-11-29",
+      "reference_commit": "d5e3c157f7f4c55250857c291d9b371b82c101fd",
+      "previous_freeze_sha256": "a746246c01d500b2147cf0e2e52f93cc395d09e0c2605fb903a641e5dba47567",
+      "changed_files": [
+        "code/main.py",
+        "code/workflows/finalize.py",
+        "code/validation/check_d_freeze.py",
+        "code/validation/run_d_validation.py",
+        "report/d_validation/manifest.json",
+        "report/d_validation/train_validation_rules.csv",
+        "results/tables/d_validation/manifest.json",
+        "results/tables/d_validation/train_validation_rules.csv"
+      ],
+      "reason": "Move the existing rule validation artifacts under results/tables and update their lookup paths. The data bytes, rule definitions and training or scoring logic are unchanged.",
       "models_unchanged": true,
       "parameters_or_reference_results_reselected": false
     }

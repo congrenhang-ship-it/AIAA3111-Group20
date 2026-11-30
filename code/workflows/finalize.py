@@ -48,7 +48,7 @@ def source_hashes():
     paths += [ROOT/p for p in ["results/tables/b_freeze.json", "results/tables/b_validation.json",
                               "results/tables/c_improved.json", "results/tables/c_extensions.json",
                               "results/tables/d_freeze.json", "results/tables/handbook_a.json",
-                              "report/d_validation/train_validation_rules.csv"]]
+                              "results/tables/d_validation/train_validation_rules.csv"]]
     return {str(p.relative_to(ROOT)): source_sha256(p) for p in paths}
 
 
@@ -129,7 +129,7 @@ def prepare_final(args, *, destination=None):
                     "if256":joblib.load(output/"ulb/b_extensions/ulb_if256.joblib"),
                     "extension_config":read(ROOT/"results/tables/c_extensions.json")["config"],
                     "rules":read(ROOT/"results/tables/d_freeze.json"),
-                    "rule_training":rule_training_metrics(ROOT/"report/d_validation/train_validation_rules.csv"),
+                    "rule_training":rule_training_metrics(ROOT/"results/tables/d_validation/train_validation_rules.csv"),
                     "thresholds":{n:{k:v for k,v in t.items() if k not in ['overall','windows']} for n,t in ulb_record['E08'].items()}}}
     package['ulb']['extension_config']['partitions']['test'] = parts['test']
     print("Preparing Handbook static/history/relationship and delayed-label snapshots",flush=True)

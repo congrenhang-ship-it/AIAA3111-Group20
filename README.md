@@ -4,7 +4,7 @@ AIAA 3111 · Group 20
 
 在有限人工审核容量下，比较分类、聚类/异常检测与规则解释，并研究标签不足、历史与关系信息、标签延迟、冷启动和缺失历史对结果的影响。ULB 是真实匿名交易主线，Handbook 用于受控上下文实验，PaySim 用于轻量外部复核。各数据集分别训练和评价，不平均跨数据集 AP。
 
-E01–E16、测试前 G2 冻结、三套数据正式测试、17 张测试图和 Linux 独立重建均已完成。[报告 PDF](report/Report.pdf)已整合正式测试，正文 10 页，披露/参考文献/附录另计；[报告源文件](report/Report.md)已填写组员姓名与学号。[海报 PDF](poster/Poster.pdf)以模块化版式呈现 E01–E16 的代表性证据和人工审核的决策结论，剩余事项见 [TASKS.md](TASKS.md)。成员分支保留，日常使用 main。
+[报告 PDF](report/Report.pdf)整合了三套数据的正式测试结果，正文 9 页。[Word 稿](report/Report.docx)使用课程 v2 模板。[紫色侧栏海报](poster/Poster_PurpleSidebar.pdf)为展示版，现场材料包括[三分钟英文讲稿](poster/Presentation.md)和[离线审核 Demo](demo/ReviewQueue.html)。实验及提交状态见 [TASKS.md](TASKS.md)。
 
 ## 目录
 
@@ -18,9 +18,11 @@ code/workflows/           下载、冻结、正式评分、独立复现及打包
 tests/                   自动检查（分类检查另在 code/validation/test_classification.py）
 data/README.md            数据来源、许可、下载、规模和划分
 results/tables/            冻结配置、必要开发证据及正式结果
+results/tables/d_validation/  规则验证记录和训练规则
 results/figures/           验证与正式测试图
-report/                   Report.md、Report.pdf、构建脚本、方法与实验协议、必要规则
-poster/                   Poster.pdf、可编辑 HTML、图源清单及构建说明
+report/                   Report.docx、Report.pdf、Markdown 内容及实验说明
+poster/                   紫色侧栏展示版、其他海报设计及三分钟讲稿
+demo/                     离线审核名单演示
 .github/workflows/        Linux 独立重建与检查
 ```
 
@@ -113,25 +115,17 @@ python -m unittest discover -s code/validation -p test_classification.py
 报告正文和附录 B 增加边际审核工作量、日批次审核反馈、顺序与无序历史模式对照、GMM 分群漏检诊断及客户历史金额偏离基线。新增 Handbook 实验复用既有时间划分，作为探索性结果单独记录。原正式测试见上方结果表。
 
 ```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python report/build_supplement.py data/handbook/c_acceptance_20261116/transactions.csv
+python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --output data/supplement_rebuilt.json
 ```
 
-输入为原 60 天 Handbook 交易文件，也可传入其他位置的同一 CSV。输出见 [补充实验结果](results/tables/review_supplement.json)。
+输入为原 60 天 Handbook 交易文件，也可传入其他位置的同一 CSV。输出为 `data/supplement_rebuilt.json`。可与[已发布的补充实验结果](results/tables/review_supplement.json)核对。
 
-## 报告更新与构建
+## 报告与海报
 
-报告正文采用常规 11pt Times 风格字体，5 张矢量图从正式 JSON 重建；正文 10 页，另有披露和参考文献 1 页、附录 3 页；正文和附录合计 15 张数值表。结合 L3–L7 课件补充了不平衡分类指标、K-means 目标与质量评价、Apriori 剪枝、规则基率效应，以及滑动窗口和序列/关系特征的分析。
-
-编辑 report/Report.md 后，使用项目 Python 环境及另行安装的 Pandoc、XeLaTeX 重新生成：
-
-```bash
-python report/build_report.py
-```
-
-脚本只绘图和排版，不训练模型或修改正式结果；会先将 15 张数值表与原始汇总逐项比对，再检查正文页数是否在 6–10 页。PDF 图保存在 results/figures/report_*.pdf，PNG 预览和 LaTeX 临时文件留在忽略的 data/report_build/。常规实验运行不需要 Pandoc 或 XeLaTeX。报告图使用统一的色盲友好配色、线型和面板标题。海报通过 Playwright Chromium 输出，构建与查验方法见 [海报说明](poster/Poster.md)。
+正式报告为[课程模板 Word 稿](report/Report.docx)及其[导出 PDF](report/Report.pdf)。正文 9 页，数值表和图以正式实验输出为依据。海报的其他设计和图源见 [海报说明](poster/Poster.md)。
 
 ## 课程提交
 
 课程要求最终提交 **Group_20_Project.zip**，包含 Report.pdf、代码、README 和数据或下载说明；Poster.pdf 单独提交，不要求放入最终 ZIP。报告正文 6–10 页，图表计入；参考文献、Disclosures 和附录不计入正文。组员需核对内容并如实披露外部协作及 AIGC 使用。
 
-提交文件在 Git 忽略的本地 `data/submission/`。其中 `Group_20_Project.zip` 包含填写成员信息的 `Report.pdf`、代码、README 和三套数据的获取说明，`Poster.pdf` 单独提交。仓库中的报告与提交包中的报告版本一致。小组审核、现场展示及 Canvas 操作见 [TASKS.md](TASKS.md)。
+含三套数据的 `Group_20_Project.zip` 位于本地桌面。仓库保留[数据获取说明](data/README.md)。用于 Canvas 的海报为本地 `data/submission/Poster.pdf`，对应仓库的[紫色侧栏版](poster/Poster_PurpleSidebar.pdf)。

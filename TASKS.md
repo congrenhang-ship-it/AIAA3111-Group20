@@ -12,8 +12,8 @@
 - [x] 共享分类选择与规则诊断函数放在核心模块，算法不依赖验证脚本。AST 核对确认数值逻辑保留。
 - [x] 精简及移动后 98 项公共检查＋11 项分类检查通过；完整 ULB 统一验证通过。三数据集 8 份正式汇总数值一致，48 份预测/案例 CSV、17 张测试图与原版本逐字节相同，原模型文件不变。
 - [x] GitHub Linux 独立重建通过。补充随机森林 AP 和八项金额组分配的原有平台差异逐项保留，见 reproduction.json；其他核心对照通过。
-- [x] 报告已替换旧验证阶段描述，整合正式结果、5 张报告尺寸矢量图、10 张表、结论和局限、引用及实际 AIGC 披露。正文 10 页。
-- [x] report/Report.md 为可编辑正文；report/build_report.py 从正式 JSON 绘图并生成 Report.pdf，不触发训练或评分。正文页数和 15 张数值表已自动核对。
+- [x] 课程 v2 模板报告已整合正式测试、五张图、15 张数值表、参考文献和披露。正文 9 页。
+- [x] 已同步最终 Word、PDF 和 Markdown，核对 Related Work、标签实验表述、结论及附录的复现命令和证据路径。
 - [x] README、数据获取说明、CI 命令、复现证据及技术包同步新结构。
 
 - [x] 对照课程要求与 L3–L7 原课件复核报告，补强指标、聚类和规则分析。独立重应用两套冻结 R001 规则，覆盖数与正式测试一致。
@@ -26,7 +26,7 @@
 
 - [x] 按 Group 20 提案核对四位组员姓名和学号，填入报告源文件和 PDF。
 - [x] 按课程通知调整为 80 cm 宽 × 100 cm 高的单页竖版，并检查 PDF 的实际尺寸与版面。
-- [x] 将 Report.pdf、代码、README 和数据说明打包为本地 data/submission/Group_20_Project.zip；Poster.pdf 在同目录单独存放。已用独立解压目录重建三套正式结果和补充分析。
+- [x] 桌面含数据提交包已独立解压，重建三套正式结果及补充分析。海报在本地提交目录单独存放。
 - [ ] 小组审阅最终报告，确认 AIGC 使用记录及是否有外部协作者。
 - [ ] 全组实际演练、Canvas 提交及个人互评。技术验收和已有讲解材料不代表这些人工事项已完成。
 
@@ -34,8 +34,9 @@
 
 | 内容 | 位置 |
 |---|---|
-| 安装、数据、运行和报告构建 | README.md；data/README.md |
-| 正式报告与可编辑正文 | report/Report.pdf；report/Report.md |
+| 安装、数据和运行 | README.md；data/README.md |
+| 正式报告与可编辑正文 | report/Report.pdf、report/Report.docx |
+| 三分钟讲稿和离线 Demo | poster/Presentation.md、demo/ReviewQueue.html |
 | 模型/协议冻结 | results/tables/group_freeze.json |
 | 正式测试总览 | results/tables/project_test.json |
 | 三数据集正式结果 | results/tables/ulb_test.json、handbook_test.json、paysim_test.json |

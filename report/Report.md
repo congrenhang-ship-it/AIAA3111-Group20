@@ -36,9 +36,9 @@ AIAA 3111 Course Project · Group 20
 
 | Group member | Student ID |
 |---|---|
-| Jingyang YI | 50027058 |
-| Shuhan SHEN | 50025347 |
 | Congren HANG | 50025402 |
+| Shuhan SHEN | 50025347 |
+| Jingyang YI | 50027058 |
 | Zhanlin CHEN | 50024707 |
 
 **Abstract.** When investigators can review only a small share of card payments, which transactions should they check first? We give each ranking the same review capacity. On the chronological ULB test set, the weighted logistic regression selected on validation finds 64 of 74 frauds in 568 reviews. Increasing its list from 284 to 568 adds one fraud and 283 normal transactions. Using Handbook and PaySim, we test how the ranking responds to different information and a different payment setting. We then use association rules and clustering to see what the review list misses. These comparisons help a team set a workable review capacity, choose a ranking at that capacity and check when the choice needs revisiting.
@@ -52,6 +52,10 @@ We follow the review list from construction to diagnosis:
 - **Build a fair shortlist (§3 and §4.1).** Use earlier transactions to learn a score and compare classification, clustering and anomaly detection on later ULB payments [1].
 - **Find out what changes the shortlist (§4.2–§4.6).** Vary the number of reviews and the labels used for learning. On Handbook [2], vary which past activities the models can see.
 - **Explain misses and recheck the choice (§4.7).** Use Apriori rules to flag patterns and clustering to find under-reviewed groups. Refit the ranking approaches on PaySim [3,4] and compare them at the same 1% review rate.
+
+## Related Work
+
+The Fraud Detection Handbook evaluates models on later transactions and uses daily Card Precision@k to reflect limited review capacity [5]. We apply the same principle at the transaction level because ULB has no card or customer identifier that links payments. On each held-out test set, every method gets the same number of review slots. The frauds found and the normal payments flagged show what each ranking delivers for that workload.
 
 # 2. Problem formulation
 
@@ -126,7 +130,7 @@ Random forest, ordinary LR and weighted LR each find 64 frauds. Random forest ha
 
 ![ULB test recall and precision across the four fixed budgets. The methods and models are frozen; each curve uses the same transactions at each budget.](../results/figures/report_budget.pdf){width=100%}
 
-The smallest budget separates the methods sharply: weighted LR finds 50 frauds within 57 reviews, whereas IF4096 finds none. At 0.5%, LR already finds 63; increasing to 1% adds one fraud at 284 additional reviews. An always-normal classifier has 99.87% accuracy and zero recall. The positive-class score $F_1=2TP/(K+F)$ gives 0.1994 for LR and 0.1277 for IF at K=568; with the same K and F, this is the TP ordering. A random list has only 0.74 expected frauds.
+The smallest budget separates the methods sharply: weighted LR finds 50 frauds within 57 reviews, whereas IF4096 finds none. At 0.5%, weighted LR finds 63; increasing to 1% adds one fraud at 284 additional reviews. An always-normal classifier has 99.87% accuracy and zero recall. The positive-class score $F_1=2TP/(K+F)$ gives 0.1994 for weighted LR and 0.1277 for IF at K=568; with the same K and F, this is the TP ordering. A random list has only 0.74 expected frauds.
 
 \clearpage
 
@@ -175,7 +179,7 @@ Weighted LR learns from known fraud and normal examples. To test how many labels
 
 ![ULB formal test: label-availability curves and the fixed LR's eight largest permutation effects. Shading is the three-seed range; error bars on importance are standard deviations over five permutations.](../results/figures/report_supervision.pdf){width=100%}
 
-The 5% setting has an AP range of 0.4397–0.7059, showing sensitivity to the few sampled frauds. By 25%, all three fits have AP above 0.76, and TP ranges from 60 to 63. Full labels recover 64 frauds, while the mean AP at 25% and 50% exceeds the full-label fit on this segment. More labels increase TP here, while AP is not monotonic across the fitted subsets.
+The 5% setting has an AP range of 0.4397–0.7059, showing sensitivity to the few sampled frauds. At the 1% review budget, the 25% setting finds 60–63 frauds, the 50% setting finds 63–64, and the full-label fit finds 64. The 25% and 50% settings have higher mean AP than the full-label fit on this split. The pattern therefore depends on whether we judge the whole ranking or count the frauds found within the review budget.
 
 To see which fields support the ranking, shuffle a single test column and score again with the same fitted model. Shuffling amount lowers AP by 0.3695 on average, the largest drop. Appendix C gives other feature effects and two ranked errors.
 
@@ -275,7 +279,7 @@ IF finds the most fraud in 1,289 reviews. The amount ranking leads in AP. The me
 
 # 5. Conclusion and limitations
 
-Set the review capacity from staffing and compare rankings at that workload. On ULB, the selected weighted LR finds 64/74 frauds in 568 reviews. Doubling the list from 284 reviews adds one fraud and 283 normal payments. On Handbook, check which kinds of fraud receive few reviews and how missing history changes the list. PaySim shows why a team should repeat the fixed-capacity comparison when its payment setting changes. Rules can help investigate individual flags, and grouped results show where more investigation is needed.
+Start with the review capacity the team can staff. On ULB, the selected weighted LR finds 64 of 74 frauds in 568 reviews, one more than in 284 reviews. Once a ranking has been selected, check which kinds of fraud it misses. On Handbook, the history LR finds only 4 of 800 terminal-compromise cases. When the payment setting changes, repeat the comparison at the relevant workload. On PaySim, IF finds 102 frauds in 1,289 reviews and the amount ranking finds 94, even though the amount ranking has higher AP.
 
 The evidence comes from one chronological split with only 74 ULB test frauds and from two simulated sources. Label masks use known class proportions, costs are assumed, and the new-entity groups contain no test fraud. These settings define the scope of the findings. Future work should prioritize fraud-positive new-entity evaluation, calibrated review costs and additional time periods.
 
@@ -284,7 +288,13 @@ The evidence comes from one chronological split with only 74 ULB test frauds and
 
 # 6. Disclosures
 
-The project used OpenAI Codex/ChatGPT assistance for implementation and refactoring, automated checks, experiment execution, numerical verification, figure generation, repository organization and preparation of the report and poster. The report's tables and plots are based on the stored experiment outputs. Assistance also included locating and checking the data and documentation references listed below.
+## External Collaborators
+
+None
+
+## AIGC Use
+
+OpenAI Codex and ChatGPT were used to refactor and check code, generate and improve figures, refine the report’s formatting and wording while preserving its overall structure, add references, and improve the poster layout.
 
 # References
 
@@ -308,30 +318,30 @@ The project used OpenAI Codex/ChatGPT assistance for implementation and refactor
 
 # Appendix A. Reproducing the results
 
-Follow the repository README to prepare ULB, Handbook and PaySim with the pinned Python dependencies. From the repository root:
+Use the repository README to obtain the three datasets and install the pinned dependencies. The desktop submission ZIP includes the inputs at the same paths. Run the following command from the project root.
 
 ```bash
 python code/main.py --reproduce-final --output data/reproduction
 ```
 
-To rebuild the supplemental results, give the runner the pinned 60-day Handbook CSV:
+Run the supplemental Handbook analyses with the pinned transaction file.
 
 ```bash
-python report/build_supplement.py path/to/transactions.csv
+python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --output data/supplement_rebuilt.json
 ```
 
-| Evidence | Repository source |
+| Evidence | File |
 |---|---|
-| Dataset versions, split boundaries, frozen configurations and model selection | results/tables/group_freeze.json |
-| ULB rankings, fixed thresholds and rule coverage | results/tables/ulb_test.json |
-| ULB training cluster geometry and test list allocation | results/tables/c_baseline.json; c_test.json |
-| ULB label budgets, failure examples, amount, costs and uncertainty | results/tables/b_extensions_test.json; c_extensions_test.json |
-| Handbook features, delays, missing histories and cold start | results/tables/handbook_test.json |
-| Rule settings, redundancy and scenario diagnostics | report/d_validation/manifest.json; results/tables/handbook_d.json; handbook_d_test.json |
-| PaySim test and full reconstruction checks | results/tables/paysim_test.json; reproduction.json |
-| Supplemental daily records, sequence scores, GMM groups and list overlap | results/tables/review_supplement.json |
+| Dataset splits and frozen settings | `results/tables/group_freeze.json` |
+| ULB rankings, fixed thresholds and rule coverage | `ulb_test.json` |
+| ULB training cluster checks and test list allocation | `results/tables/c_baseline.json` and `c_test.json` |
+| ULB label budgets, feature importance, costs and uncertainty | `b_extensions_test.json` and `c_extensions_test.json` |
+| Handbook feature views, delays, missing histories and cold start | `handbook_test.json` |
+| Handbook rule coverage and scenario results | `handbook_d_test.json` |
+| PaySim rankings and review outcomes | `paysim_test.json` |
+| Supplemental feedback, history patterns and review-list overlap | `data/supplement_rebuilt.json` |
 
-The figure and table build is `python report/build_report.py`. The independent Linux reconstruction and any platform differences are recorded in `reproduction.json`. The original experiment grid and implementation parameters are in `report/EXTENSION_PROPOSALS.md`.
+The main command writes test tables to `data/reproduction/results/tables/` and records the checks in `data/reproduction/reproduction.json`. For binning candidates, see `results/tables/d_validation/manifest.json` (ULB) and `data/reproduction/development/tables/handbook_d.json` (Handbook).
 
 \clearpage
 

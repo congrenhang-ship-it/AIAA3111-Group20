@@ -12,7 +12,7 @@ from sklearn.metrics import average_precision_score
 from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 from classification import train_model, score_model
 from handbook import CONTEXT_COLUMNS, SPLIT_DAYS

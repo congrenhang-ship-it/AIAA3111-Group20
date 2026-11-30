@@ -202,9 +202,9 @@ The validation gate requires at least 20 covered transactions, at least 5 covere
 frauds and lift greater than 1. The predeclared selection criterion was the
 number of passing rules, so equal-frequency is the candidate frozen scheme.
 The exact bins and all 21 passing antecedents/IDs are in
-[d_validation/manifest.json](d_validation/manifest.json); all 63 candidates and
+[d_validation/manifest.json](../results/tables/d_validation/manifest.json); all 63 candidates and
 their training/validation counts, metrics and changes are in
-[d_validation/train_validation_rules.csv](d_validation/train_validation_rules.csv).
+[d_validation/train_validation_rules.csv](../results/tables/d_validation/train_validation_rules.csv).
 No rejected rule or failed scheme was dropped from that evidence table.
 
 ## Interpretation for the report

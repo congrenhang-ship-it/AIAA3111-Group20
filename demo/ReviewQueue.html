@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which payments should we review? · Group 20</title>
+<style>
+:root { color-scheme:light; --ink:#172b29; --muted:#506460; --teal:#07594f; --wash:#e4f1ed; --canvas:#f3f5ef; --line:#d8e1db; --gold:#efbb63; --normal:#d5e7e1; --white:#fff; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--canvas); color:var(--ink); font:16px/1.45 system-ui,sans-serif; }
+button,select,input { font:inherit; }
+button,select { cursor:pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid #90611f; outline-offset:4px; }
+header { background:#102f2b; color:#f7f7ef; }
+.masthead, main { width:min(1160px, calc(100% - 48px)); margin:auto; }
+.masthead { padding:24px 0 20px; }
+.course { font-size:.78rem; font-weight:700; letter-spacing:.10em; color:#b3d9cf; }
+h1,h2,h3,p { margin:0; }
+h1 { font-size:clamp(2rem,4vw,3.15rem); line-height:1.08; letter-spacing:-.04em; margin:7px 0 8px; }
+.masthead p { color:#dae8e3; }
+.tabs { display:flex; gap:5px; margin-top:20px; }
+.tabs button { padding:9px 16px; background:transparent; border:1px solid #6d9289; border-radius:7px; color:#f7f7ef; font-weight:650; }
+.tabs button[aria-selected=true] { color:var(--ink); background:#f6f8f3; border-color:#f6f8f3; }
+main { padding:22px 0 25px; }
+.panel { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:21px 24px; }
+h2 { font-size:clamp(1.35rem,3vw,1.8rem); line-height:1.18; letter-spacing:-.025em; }
+h3 { font-size:1.13rem; }
+.lede,.caption,.note { color:var(--muted); }
+.lede { margin-top:6px; }
+.legend { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; color:var(--muted); font-size:.86rem; }
+.swatch { display:inline-block; width:13px; height:13px; vertical-align:-2px; margin-right:5px; border-radius:3px; }
+.fraud { background:var(--gold); }
+.normal { background:var(--normal); }
+.outside { background:var(--white); border:1px dashed var(--muted); }
+.controls { display:flex; flex-wrap:wrap; gap:14px 24px; align-items:end; padding:16px 0; }
+.field { display:grid; gap:5px; font-size:.88rem; font-weight:680; }
+select { min-width:164px; color:var(--ink); border:1px solid #829b93; background:#fff; padding:7px 26px 7px 9px; border-radius:6px; }
+.slider { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 22px; background:var(--wash); border-radius:8px; padding:12px 16px; margin:17px 0 14px; }
+.slider label { font-weight:700; }
+.slider input { width:min(270px,100%); accent-color:var(--teal); }
+.rank-line { display:grid; align-items:center; grid-template-columns:104px repeat(6,minmax(0,1fr)) 132px; gap:8px; margin:9px 0; }
+.rank-head { color:var(--muted); font-size:.83rem; text-align:center; }
+.rank-head span:first-child,.rank-head span:last-child { text-align:left; }
+.rank-line strong { font-size:.92rem; }
+.cell { display:grid; place-content:center; text-align:center; border:1px dashed #a7b8b1; border-radius:7px; min-height:62px; }
+.cell b { font-size:1.2rem; line-height:1.2; }
+.cell small { font-size:.73rem; }
+.cell[data-reviewed=true] { border:2px solid var(--teal); background:var(--normal); }
+.cell[data-reviewed=true][data-fraud=true] { background:var(--gold); }
+.result-text { color:var(--teal); }
+.callout { margin-top:14px; border-left:4px solid var(--teal); background:var(--wash); padding:10px 14px; border-radius:0 6px 6px 0; }
+.formal-grid { display:grid; grid-template-columns:minmax(265px,.95fr) minmax(0,1.2fr); gap:20px; }
+.stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:11px 0; }
+.stat { padding:8px; background:#f1f5f2; border-radius:6px; }
+.stat b { display:block; font-size:1.3rem; letter-spacing:-.02em; line-height:1.15; }
+.stat span,.caption { font-size:.85rem; }
+.bars { display:grid; gap:7px; padding-top:9px; }
+.bar-row { display:grid; gap:3px; }
+.bar-label { display:flex; justify-content:space-between; gap:8px; font-size:.85rem; }
+.track { height:13px; width:100%; background:#eef2ee; display:flex; border-radius:3px; overflow:hidden; }
+.track span { height:100%; }
+.sequence-note { margin:9px 0 0; font-size:.86rem; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.88rem; }
+th,td { padding:7px 6px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+th:first-child,td:first-child { text-align:left; }
+thead { color:var(--muted); }
+tr[data-selected=true] { background:var(--wash); }
+table td.best,table th.best { color:var(--teal); font-weight:800; }
+.ranking-insight { margin:6px 0 8px; color:var(--teal); font-size:.88rem; font-weight:650; }
+.note { margin:12px 0 0; font-size:.82rem; }
+[hidden] { display:none !important; }
+@media(max-width:780px) {
+ .formal-grid { grid-template-columns:1fr; gap:15px; }
+ .rank-line { grid-template-columns:76px repeat(6,minmax(0,1fr)); gap:4px; }
+ .rank-line > :last-child { grid-column:1/-1; }
+ .rank-head > :last-child { display:none; }
+}
+@media(max-width:475px) {
+ .masthead,main { width:calc(100% - 22px); }
+ .panel { padding:15px 12px; }
+ .cell { min-height:48px; }
+ .cell small { font-size:.63rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <div class="course">AIAA 3111 · GROUP 20</div>
+    <h1>Which payments should we review?</h1>
+    <p>Compare risk rankings when an investigation team has limited time.</p>
+    <div class="tabs" role="tablist" aria-label="Demo views">
+      <button type="button" role="tab" id="toy-tab" aria-controls="toy" aria-selected="true">Six-payment example</button>
+      <button type="button" role="tab" id="formal-tab" aria-controls="formal" aria-selected="false" tabindex="-1">Held-out results</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="toy" class="panel" role="tabpanel" aria-labelledby="toy-tab">
+    <h2>Six payments. How many can you check?</h2>
+    <p class="lede">B and E are known frauds in this example. Each model orders the same six payments from highest to lowest risk.</p>
+    <div class="slider">
+      <label for="slots">Review slots: <output id="slot-count" for="slots">2</output></label>
+      <input id="slots" type="range" min="1" max="6" step="1" value="2">
+    </div>
+    <div class="legend"><span><i class="swatch fraud"></i>Fraud reviewed</span><span><i class="swatch normal"></i>Normal reviewed</span><span><i class="swatch outside"></i>Outside the list</span></div>
+    <div class="rank-line rank-head" aria-hidden="true"><span>Ranking</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>Frauds found</span></div>
+    <div id="rankings"></div>
+    <p id="toy-result" class="callout" aria-live="polite"></p>
+  </section>
+  <section id="formal" class="panel" role="tabpanel" aria-labelledby="formal-tab" hidden>
+    <h2>What does the review budget buy?</h2>
+    <p id="dataset-info" class="lede"></p>
+    <div class="controls">
+      <label class="field" for="dataset">Dataset<select id="dataset"><option value="ulb">ULB · Card payments</option><option value="handbook">Handbook · Simulated cards</option><option value="paysim">PaySim · Mobile money</option></select></label>
+      <label class="field" for="budget">Review budget<select id="budget"><option value="0">0.1%</option><option value="1">0.5%</option><option value="2" selected>1%</option><option value="3">2%</option></select></label>
+      <label class="field" for="model">Inspect one ranking<select id="model"></select></label>
+    </div>
+    <div class="formal-grid">
+      <section aria-labelledby="queue-title">
+        <h3 id="queue-title"></h3>
+        <div class="stat-grid" id="stats"></div>
+        <div class="legend"><span><i class="swatch fraud"></i>Fraud found</span><span><i class="swatch normal"></i>Normal reviewed</span></div>
+        <div class="bars" id="capacity-bars"></div>
+        <p id="marginal" class="callout" aria-live="polite"></p>
+        <p class="note" id="scale-note"></p>
+      </section>
+      <section aria-labelledby="compare-title">
+        <h3 id="compare-title">Compare at the same workload</h3>
+        <p class="ranking-insight" id="ranking-insight" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Ranking</th><th scope="col">Found</th><th scope="col">Normal</th><th scope="col">Recall</th><th scope="col"><abbr title="Average precision">AP</abbr></th></tr></thead>
+            <tbody id="comparison"></tbody>
+          </table>
+        </div>
+        <p class="note">Recall is the share of all frauds found at this budget. AP summarizes the full ranking and stays fixed when the budget changes.</p>
+      </section>
+    </div>
+    <p id="source" class="note"></p>
+  </section>
+</main>
+<script id="evidence" type="application/json">
+{"ulb":{"description":"Real, anonymized card payments","source":"results/tables/ulb_test.json","rows":56746,"frauds":74,"models":[{"label":"Weighted LR","ap":0.7474592161114845,"budgets":[{"K":57,"TP":50,"FP":7,"FN":24,"recall_at_k":0.6756756756756757,"amount_coverage":0.5727457306018502},{"K":284,"TP":63,"FP":221,"FN":11,"recall_at_k":0.8513513513513513,"amount_coverage":0.6936618670310716},{"K":568,"TP":64,"FP":504,"FN":10,"recall_at_k":0.8648648648648649,"amount_coverage":0.6959122219245905},{"K":1135,"TP":65,"FP":1070,"FN":9,"recall_at_k":0.8783783783783784,"amount_coverage":0.6968944067228543}]},{"label":"Logistic regression","ap":0.6908915942918845,"budgets":[{"K":57,"TP":43,"FP":14,"FN":31,"recall_at_k":0.581081081081081,"amount_coverage":0.4085836998733124},{"K":284,"TP":61,"FP":223,"FN":13,"recall_at_k":0.8243243243243243,"amount_coverage":0.6916625580543683},{"K":568,"TP":64,"FP":504,"FN":10,"recall_at_k":0.8648648648648649,"amount_coverage":0.6959122219245906},{"K":1135,"TP":64,"FP":1071,"FN":10,"recall_at_k":0.8648648648648649,"amount_coverage":0.6959122219245906}]},{"label":"Random forest","ap":0.7845347155910315,"budgets":[{"K":57,"TP":54,"FP":3,"FN":20,"recall_at_k":0.7297297297297297,"amount_coverage":0.6533327639508417},{"K":284,"TP":61,"FP":223,"FN":13,"recall_at_k":0.8243243243243243,"amount_coverage":0.6893073850203233},{"K":568,"TP":64,"FP":504,"FN":10,"recall_at_k":0.8648648648648649,"amount_coverage":0.6959122219245906},{"K":1135,"TP":64,"FP":1071,"FN":10,"recall_at_k":0.8648648648648649,"amount_coverage":0.6959122219245906}]},{"label":"Undersampled LR","ap":0.35452856089644486,"budgets":[{"K":57,"TP":25,"FP":32,"FN":49,"recall_at_k":0.33783783783783783,"amount_coverage":0.0044670644579802195},{"K":284,"TP":59,"FP":225,"FN":15,"recall_at_k":0.7972972972972973,"amount_coverage":0.6499682310450628},{"K":568,"TP":63,"FP":505,"FN":11,"recall_at_k":0.8513513513513513,"amount_coverage":0.6615875160300584},{"K":1135,"TP":65,"FP":1070,"FN":9,"recall_at_k":0.8783783783783784,"amount_coverage":0.6959122219245906}]},{"label":"Decision tree","ap":0.3012238499497513,"budgets":[{"K":57,"TP":34,"FP":23,"FN":40,"recall_at_k":0.4594594594594595,"amount_coverage":0.4100822110675016},{"K":284,"TP":45,"FP":239,"FN":29,"recall_at_k":0.6081081081081081,"amount_coverage":0.5700864555551673},{"K":568,"TP":45,"FP":523,"FN":29,"recall_at_k":0.6081081081081081,"amount_coverage":0.5700864555551673},{"K":1135,"TP":45,"FP":1090,"FN":29,"recall_at_k":0.6081081081081081,"amount_coverage":0.5700864555551673}]},{"label":"Gaussian naïve Bayes","ap":0.0578042228599929,"budgets":[{"K":57,"TP":3,"FP":54,"FN":71,"recall_at_k":0.04054054054054054,"amount_coverage":0.012522532665085335},{"K":284,"TP":28,"FP":256,"FN":46,"recall_at_k":0.3783783783783784,"amount_coverage":0.3999187335898142},{"K":568,"TP":44,"FP":524,"FN":30,"recall_at_k":0.5945945945945946,"amount_coverage":0.4761137574456466},{"K":1135,"TP":58,"FP":1077,"FN":16,"recall_at_k":0.7837837837837838,"amount_coverage":0.6857487444469033}]},{"label":"Isolation Forest","ap":0.06599913836799072,"budgets":[{"K":57,"TP":0,"FP":57,"FN":74,"recall_at_k":0.0,"amount_coverage":0.0},{"K":284,"TP":27,"FP":257,"FN":47,"recall_at_k":0.36486486486486486,"amount_coverage":0.08751279493042532},{"K":568,"TP":41,"FP":527,"FN":33,"recall_at_k":0.5540540540540541,"amount_coverage":0.47513545480073555},{"K":1135,"TP":50,"FP":1085,"FN":24,"recall_at_k":0.6756756756756757,"amount_coverage":0.6050400702928568}]},{"label":"K-means distance","ap":0.045960246723204666,"budgets":[{"K":57,"TP":0,"FP":57,"FN":74,"recall_at_k":0.0,"amount_coverage":0.0},{"K":284,"TP":20,"FP":264,"FN":54,"recall_at_k":0.2702702702702703,"amount_coverage":0.02766034263885492},{"K":568,"TP":37,"FP":531,"FN":37,"recall_at_k":0.5,"amount_coverage":0.10712284556664557},{"K":1135,"TP":49,"FP":1086,"FN":25,"recall_at_k":0.6621621621621622,"amount_coverage":0.5602141395789416}]}]},"handbook":{"description":"Simulated card payments","source":"results/tables/handbook_test.json","rows":145739,"frauds":1280,"models":[{"label":"LR · Current payment","ap":0.2691673019609699,"budgets":[{"K":146,"TP":146,"FP":0,"FN":1134,"recall_at_k":0.1140625,"amount_coverage":0.4182073671711734},{"K":729,"TP":325,"FP":404,"FN":955,"recall_at_k":0.25390625,"amount_coverage":0.6776267030146453},{"K":1458,"TP":346,"FP":1112,"FN":934,"recall_at_k":0.2703125,"amount_coverage":0.7002012463176066},{"K":2915,"TP":360,"FP":2555,"FN":920,"recall_at_k":0.28125,"amount_coverage":0.7137801488752895}]},{"label":"LR · Both histories","ap":0.21298377642655464,"budgets":[{"K":146,"TP":128,"FP":18,"FN":1152,"recall_at_k":0.1,"amount_coverage":0.37557666331315154},{"K":729,"TP":305,"FP":424,"FN":975,"recall_at_k":0.23828125,"amount_coverage":0.6445654994372374},{"K":1458,"TP":334,"FP":1124,"FN":946,"recall_at_k":0.2609375,"amount_coverage":0.6792678279540543},{"K":2915,"TP":359,"FP":2556,"FN":921,"recall_at_k":0.28046875,"amount_coverage":0.7042881509162037}]},{"label":"LR · Histories + links","ap":0.2063524954593222,"budgets":[{"K":146,"TP":128,"FP":18,"FN":1152,"recall_at_k":0.1,"amount_coverage":0.37675838187902455},{"K":729,"TP":299,"FP":430,"FN":981,"recall_at_k":0.23359375,"amount_coverage":0.6375407079025451},{"K":1458,"TP":333,"FP":1125,"FN":947,"recall_at_k":0.26015625,"amount_coverage":0.6760966667036568},{"K":2915,"TP":360,"FP":2555,"FN":920,"recall_at_k":0.28125,"amount_coverage":0.7042623561602953}]},{"label":"IF · Both histories","ap":0.029398513163219304,"budgets":[{"K":146,"TP":3,"FP":143,"FN":1277,"recall_at_k":0.00234375,"amount_coverage":0.008654819416639493},{"K":729,"TP":83,"FP":646,"FN":1197,"recall_at_k":0.06484375,"amount_coverage":0.21989509975192173},{"K":1458,"TP":139,"FP":1319,"FN":1141,"recall_at_k":0.10859375,"amount_coverage":0.33981674980408966},{"K":2915,"TP":191,"FP":2724,"FN":1089,"recall_at_k":0.14921875,"amount_coverage":0.43954110597996815}]}]},"paysim":{"description":"Simulated mobile-money transfers","source":"results/tables/paysim_test.json","rows":128873,"frauds":413,"models":[{"label":"Isolation Forest","ap":0.0446904077606519,"budgets":[{"K":129,"TP":14,"FP":115,"FN":399,"recall_at_k":0.03389830508474576,"amount_coverage":0.19450394659933506},{"K":645,"TP":35,"FP":610,"FN":378,"recall_at_k":0.0847457627118644,"amount_coverage":0.3464497918334211},{"K":1289,"TP":102,"FP":1187,"FN":311,"recall_at_k":0.2469733656174334,"amount_coverage":0.7901790686633491},{"K":2578,"TP":143,"FP":2435,"FN":270,"recall_at_k":0.34624697336561744,"amount_coverage":0.863668760628066}]},{"label":"Amount","ap":0.07978066197346471,"budgets":[{"K":129,"TP":35,"FP":94,"FN":378,"recall_at_k":0.0847457627118644,"amount_coverage":0.4752048774245986},{"K":645,"TP":69,"FP":576,"FN":344,"recall_at_k":0.16707021791767554,"amount_coverage":0.6858231263185917},{"K":1289,"TP":94,"FP":1195,"FN":319,"recall_at_k":0.22760290556900725,"amount_coverage":0.7705040830906216},{"K":2578,"TP":131,"FP":2447,"FN":282,"recall_at_k":0.3171912832929782,"amount_coverage":0.8496578870365257}]},{"label":"Weighted LR","ap":0.0633982814170693,"budgets":[{"K":129,"TP":32,"FP":97,"FN":381,"recall_at_k":0.0774818401937046,"amount_coverage":0.44171943122508295},{"K":645,"TP":58,"FP":587,"FN":355,"recall_at_k":0.14043583535108958,"amount_coverage":0.6311378904165238},{"K":1289,"TP":80,"FP":1209,"FN":333,"recall_at_k":0.1937046004842615,"amount_coverage":0.7196724594012314},{"K":2578,"TP":104,"FP":2474,"FN":309,"recall_at_k":0.25181598062953997,"amount_coverage":0.7859586894929163}]}]}}
+</script>
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const evidence = JSON.parse($("evidence").textContent);
+const number = new Intl.NumberFormat("en-US");
+const percent = new Intl.NumberFormat("en-US", {style:"percent", maximumFractionDigits:2});
+const budgetLabels = ["0.1%", "0.5%", "1%", "2%"];
+
+function activateTab(active) {
+  for (const id of ["toy", "formal"]) {
+    const activeTab = active === id;
+    $(id + "-tab").setAttribute("aria-selected", String(activeTab));
+    $(id + "-tab").tabIndex = activeTab ? 0 : -1;
+    $(id).hidden = !activeTab;
+  }
+}
+for (const id of ["toy", "formal"]) {
+  $(id + "-tab").addEventListener("click", () => activateTab(id));
+  $(id + "-tab").addEventListener("keydown", (event) => {
+    const next = {ArrowLeft: id === "toy" ? "formal" : "toy", ArrowRight: id === "toy" ? "formal" : "toy", Home: "toy", End: "formal"}[event.key];
+    if (next) {
+      event.preventDefault();
+      activateTab(next);
+      $(next + "-tab").focus();
+    }
+  });
+}
+
+const toyRanks = [
+  {name:"Model A", payments:["B","E","C","A","D","F"]},
+  {name:"Model B", payments:["B","C","E","A","D","F"]}
+];
+const frauds = new Set(["B", "E"]);
+function showToy() {
+  const slots = Number($("slots").value);
+  $("slot-count").value = slots;
+  $("slots").setAttribute("aria-valuetext", slots + " review slots");
+  const counts = toyRanks.map(({payments}) => payments.slice(0, slots).filter((payment) => frauds.has(payment)).length);
+  $("rankings").innerHTML = toyRanks.map(({name,payments}, row) => {
+    const cells = payments.map((payment, i) => {
+      const fraud = frauds.has(payment);
+      const review = i < slots;
+      const status = fraud ? "Fraud" : "Normal";
+      return `<div class="cell" data-reviewed="${review}" data-fraud="${fraud}" aria-label="Rank ${i + 1}, payment ${payment}, ${status}, ${review ? "reviewed" : "outside the list"}"><b>${payment}</b><small>${status}</small></div>`;
+    }).join("");
+    return `<div class="rank-line"><strong>${name}</strong>${cells}<strong class="result-text">${counts[row]} of 2 found</strong></div>`;
+  }).join("");
+  $("toy-result").textContent = slots === 2
+    ? "A reviews B and E. B reviews B and C, so the second fraud falls just below its cutoff."
+    : slots === 1
+      ? "Both models put B first. One fraud stays outside each list."
+      : `Both lists now include B and E. With ${slots} slots, each list also sends ${slots - 2} normal ${slots === 3 ? "payment" : "payments"} for review.`;
+}
+
+function setModelChoices() {
+  const {models} = evidence[$("dataset").value];
+  $("model").replaceChildren(...models.map(({label}, i) => new Option(label, i)));
+  renderEvidence();
+}
+function stat(value, label) {
+  return `<div class="stat"><b>${number.format(value)}</b><span>${label}</span></div>`;
+}
+function bar(entry, i, max) {
+  return `<div class="bar-row">
+    <div class="bar-label"><b>${budgetLabels[i]} · ${number.format(entry.K)} reviews</b><span>${entry.TP} fraud · ${number.format(entry.FP)} normal</span></div>
+    <div class="track" aria-hidden="true"><span class="fraud" style="width:${100 * entry.TP / max}%"></span><span class="normal" style="width:${100 * entry.FP / max}%"></span></div>
+  </div>`;
+}
+function renderEvidence() {
+  const data = evidence[$("dataset").value];
+  const budgetIndex = Number($("budget").value);
+  const modelIndex = Number($("model").value);
+  const model = data.models[modelIndex];
+  const row = model.budgets[budgetIndex];
+  const adjacent = budgetIndex === 0 ? 1 : budgetIndex - 1;
+  const [lower, upper] = [budgetIndex, adjacent].sort((a, b) => a - b);
+  const smaller = model.budgets[lower];
+  const larger = model.budgets[upper];
+  const bestCount = Math.max(...data.models.map(({budgets}) => budgets[budgetIndex].TP));
+  const bestAP = Math.max(...data.models.map(({ap}) => ap));
+  $("dataset-info").textContent = `${data.description} · ${number.format(data.rows)} test payments · ${number.format(data.frauds)} labelled frauds`;
+  $("queue-title").textContent = model.label + " · " + number.format(row.K) + " reviews";
+  $("stats").innerHTML = stat(row.TP, "Frauds found") + stat(row.FP, "Normal reviews") + stat(row.FN, "Frauds missed");
+  $("capacity-bars").innerHTML = bar(smaller, lower, larger.K) + bar(larger, upper, larger.K);
+  $("scale-note").textContent = `Both bars share a scale. At ${budgetLabels[budgetIndex]}, reviewed payments cover ${percent.format(row.amount_coverage)} of labelled fraud amount.`;
+  $("comparison").innerHTML = data.models.map((candidate, i) => {
+    const result = candidate.budgets[budgetIndex];
+    return `<tr data-selected="${i === modelIndex}"><th scope="row">${candidate.label}</th><td class="${result.TP === bestCount ? "best" : ""}">${result.TP}</td><td>${number.format(result.FP)}</td><td>${percent.format(result.recall_at_k)}</td><td class="${candidate.ap === bestAP ? "best" : ""}">${candidate.ap.toFixed(4)}</td></tr>`;
+  }).join("");
+  const leaders = data.models.filter(({budgets}) => budgets[budgetIndex].TP === bestCount);
+  const apLeaders = data.models.filter(({ap}) => ap === bestAP);
+  const names = (models) => new Intl.ListFormat("en-US").format(models.map(({label}) => label));
+  $("ranking-insight").textContent = leaders.length === 1
+    ? `Most frauds found: ${leaders[0].label} (${bestCount}). Highest AP: ${names(apLeaders)}.`
+    : `${names(leaders)} tie at ${bestCount} found. Highest AP: ${names(apLeaders)}.`;
+  const extraFraud = larger.TP - smaller.TP;
+  $("marginal").textContent = `${budgetLabels[lower]} → ${budgetLabels[upper]}: ${number.format(larger.K - smaller.K)} extra reviews find ${extraFraud} additional ${extraFraud === 1 ? "fraud" : "frauds"} and include ${number.format(larger.FP - smaller.FP)} additional normal ${larger.FP - smaller.FP === 1 ? "payment" : "payments"}.`;
+  $("source").textContent = `Source: ${data.source}. The demo uses saved test results. Models are fitted separately for each dataset.`;
+}
+
+$("slots").addEventListener("input", showToy);
+$("dataset").addEventListener("change", setModelChoices);
+$("budget").addEventListener("change", renderEvidence);
+$("model").addEventListener("change", renderEvidence);
+showToy();
+setModelChoices();
+</script>
+</body>
+</html>
