@@ -1,6 +1,6 @@
 {
   "phase": "retrospective_test",
-  "freeze_sha256": "626bb81859bb7536895f4a9e755cbc46a023448dbdee6456c96af822f613098b",
+  "freeze_sha256": "93d1c0a4aa93f4a40c7bad0bad29a8d38b231643ad322adb433a4bf97c7d356e",
   "tie_break": "Stable row ID ascending after score and any priority tier",
   "ulb": {
     "partitions": {
@@ -401,6 +401,253 @@
             "reviews": 1244,
             "frauds_found": 49
           }
+        }
+      }
+    },
+    "budget_sweep": {
+      "0.005": {
+        "weighted_lr": {
+          "reviews": 645,
+          "frauds_found": 58,
+          "normal_reviews": 587,
+          "frauds_missed": 355,
+          "fraud_amount_covered": 410314462.61999995,
+          "fraud_amount_missed": 239804107.11000007,
+          "fraud_amount_coverage": 0.6311378904165238
+        },
+        "amount": {
+          "reviews": 645,
+          "frauds_found": 69,
+          "normal_reviews": 576,
+          "frauds_missed": 344,
+          "fraud_amount_covered": 445866349.96999997,
+          "fraud_amount_missed": 204252219.76000005,
+          "fraud_amount_coverage": 0.6858231263185917
+        },
+        "random_forest": {
+          "reviews": 645,
+          "frauds_found": 95,
+          "normal_reviews": 550,
+          "frauds_missed": 318,
+          "fraud_amount_covered": 442419980.52,
+          "fraud_amount_missed": 207698589.21000004,
+          "fraud_amount_coverage": 0.6805219864796985
+        },
+        "fixed_if": {
+          "reviews": 645,
+          "frauds_found": 35,
+          "normal_reviews": 610,
+          "frauds_missed": 378,
+          "fraud_amount_covered": 225233443.14999998,
+          "fraud_amount_missed": 424885126.58000004,
+          "fraud_amount_coverage": 0.3464497918334211
+        }
+      },
+      "0.01": {
+        "weighted_lr": {
+          "reviews": 1289,
+          "frauds_found": 80,
+          "normal_reviews": 1209,
+          "frauds_missed": 333,
+          "fraud_amount_covered": 467872429.98,
+          "fraud_amount_missed": 182246139.75,
+          "fraud_amount_coverage": 0.7196724594012314
+        },
+        "amount": {
+          "reviews": 1289,
+          "frauds_found": 94,
+          "normal_reviews": 1195,
+          "frauds_missed": 319,
+          "fraud_amount_covered": 500919012.46999997,
+          "fraud_amount_missed": 149199557.26000005,
+          "fraud_amount_coverage": 0.7705040830906216
+        },
+        "random_forest": {
+          "reviews": 1289,
+          "frauds_found": 102,
+          "normal_reviews": 1187,
+          "frauds_missed": 311,
+          "fraud_amount_covered": 464025028.28,
+          "fraud_amount_missed": 186093541.45000005,
+          "fraud_amount_coverage": 0.7137544593945588
+        },
+        "fixed_if": {
+          "reviews": 1289,
+          "frauds_found": 102,
+          "normal_reviews": 1187,
+          "frauds_missed": 311,
+          "fraud_amount_covered": 513710085.95,
+          "fraud_amount_missed": 136408483.78000003,
+          "fraud_amount_coverage": 0.7901790686633491
+        }
+      },
+      "0.02": {
+        "weighted_lr": {
+          "reviews": 2578,
+          "frauds_found": 104,
+          "normal_reviews": 2474,
+          "frauds_missed": 309,
+          "fraud_amount_covered": 510966339.0799999,
+          "fraud_amount_missed": 139152230.6500001,
+          "fraud_amount_coverage": 0.7859586894929163
+        },
+        "amount": {
+          "reviews": 2578,
+          "frauds_found": 131,
+          "normal_reviews": 2447,
+          "frauds_missed": 282,
+          "fraud_amount_covered": 552378370.28,
+          "fraud_amount_missed": 97740199.45000005,
+          "fraud_amount_coverage": 0.8496578870365257
+        },
+        "random_forest": {
+          "reviews": 2578,
+          "frauds_found": 102,
+          "normal_reviews": 2476,
+          "frauds_missed": 311,
+          "fraud_amount_covered": 464025028.28,
+          "fraud_amount_missed": 186093541.45000005,
+          "fraud_amount_coverage": 0.7137544593945588
+        },
+        "fixed_if": {
+          "reviews": 2578,
+          "frauds_found": 143,
+          "normal_reviews": 2435,
+          "frauds_missed": 270,
+          "fraud_amount_covered": 561487099.38,
+          "fraud_amount_missed": 88631470.35000002,
+          "fraud_amount_coverage": 0.863668760628066
+        }
+      }
+    }
+  },
+  "handbook": {
+    "terminal_compromise_frauds": 800,
+    "budget_sweep": {
+      "0.005": {
+        "lr_transaction_only": {
+          "reviews": 729,
+          "frauds_found": 325,
+          "normal_reviews": 404,
+          "frauds_missed": 955,
+          "fraud_amount_covered": 114799.63999999998,
+          "fraud_amount_missed": 54614.64000000004,
+          "fraud_amount_coverage": 0.6776267030146453,
+          "terminal_compromise_found": 1
+        },
+        "lr_customer_history": {
+          "reviews": 729,
+          "frauds_found": 318,
+          "normal_reviews": 411,
+          "frauds_missed": 962,
+          "fraud_amount_covered": 112015.43999999999,
+          "fraud_amount_missed": 57398.84000000004,
+          "fraud_amount_coverage": 0.6611924331290135,
+          "terminal_compromise_found": 2
+        },
+        "lr_terminal_history": {
+          "reviews": 729,
+          "frauds_found": 317,
+          "normal_reviews": 412,
+          "frauds_missed": 963,
+          "fraud_amount_covered": 113007.15,
+          "fraud_amount_missed": 56407.130000000034,
+          "fraud_amount_coverage": 0.667046189966985,
+          "terminal_compromise_found": 1
+        },
+        "lr_both_history": {
+          "reviews": 729,
+          "frauds_found": 305,
+          "normal_reviews": 424,
+          "frauds_missed": 975,
+          "fraud_amount_covered": 109198.6,
+          "fraud_amount_missed": 60215.68000000002,
+          "fraud_amount_coverage": 0.6445654994372374,
+          "terminal_compromise_found": 1
+        }
+      },
+      "0.01": {
+        "lr_transaction_only": {
+          "reviews": 1458,
+          "frauds_found": 346,
+          "normal_reviews": 1112,
+          "frauds_missed": 934,
+          "fraud_amount_covered": 118624.09,
+          "fraud_amount_missed": 50790.19000000003,
+          "fraud_amount_coverage": 0.7002012463176066,
+          "terminal_compromise_found": 7
+        },
+        "lr_customer_history": {
+          "reviews": 1458,
+          "frauds_found": 339,
+          "normal_reviews": 1119,
+          "frauds_missed": 941,
+          "fraud_amount_covered": 115675.07,
+          "fraud_amount_missed": 53739.21000000002,
+          "fraud_amount_coverage": 0.6827940950432277,
+          "terminal_compromise_found": 3
+        },
+        "lr_terminal_history": {
+          "reviews": 1458,
+          "frauds_found": 338,
+          "normal_reviews": 1120,
+          "frauds_missed": 942,
+          "fraud_amount_covered": 117075.12000000001,
+          "fraud_amount_missed": 52339.16000000002,
+          "fraud_amount_coverage": 0.6910581563726504,
+          "terminal_compromise_found": 5
+        },
+        "lr_both_history": {
+          "reviews": 1458,
+          "frauds_found": 334,
+          "normal_reviews": 1124,
+          "frauds_missed": 946,
+          "fraud_amount_covered": 115077.67,
+          "fraud_amount_missed": 54336.61000000003,
+          "fraud_amount_coverage": 0.6792678279540543,
+          "terminal_compromise_found": 4
+        }
+      },
+      "0.02": {
+        "lr_transaction_only": {
+          "reviews": 2915,
+          "frauds_found": 360,
+          "normal_reviews": 2555,
+          "frauds_missed": 920,
+          "fraud_amount_covered": 120924.55,
+          "fraud_amount_missed": 48489.730000000025,
+          "fraud_amount_coverage": 0.7137801488752895,
+          "terminal_compromise_found": 15
+        },
+        "lr_customer_history": {
+          "reviews": 2915,
+          "frauds_found": 367,
+          "normal_reviews": 2548,
+          "frauds_missed": 913,
+          "fraud_amount_covered": 120769.52999999998,
+          "fraud_amount_missed": 48644.750000000044,
+          "fraud_amount_coverage": 0.7128651138499067,
+          "terminal_compromise_found": 14
+        },
+        "lr_terminal_history": {
+          "reviews": 2915,
+          "frauds_found": 354,
+          "normal_reviews": 2561,
+          "frauds_missed": 926,
+          "fraud_amount_covered": 119833.36,
+          "fraud_amount_missed": 49580.92000000003,
+          "fraud_amount_coverage": 0.707339192422268,
+          "terminal_compromise_found": 10
+        },
+        "lr_both_history": {
+          "reviews": 2915,
+          "frauds_found": 359,
+          "normal_reviews": 2556,
+          "frauds_missed": 921,
+          "fraud_amount_covered": 119316.47,
+          "fraud_amount_missed": 50097.81000000003,
+          "fraud_amount_coverage": 0.7042881509162037,
+          "terminal_compromise_found": 10
         }
       }
     }

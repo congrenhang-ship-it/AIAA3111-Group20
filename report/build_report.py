@@ -12,12 +12,13 @@ import subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / 'data/report_build'
 FIGURES = ROOT / 'results/figures'
-COLORS = ['#0072B2', '#D55E00', '#555555', '#7B3294']
+COLORS = ['#14698A', '#B65122', '#586671', '#76488C']
 MARKERS = ['o', 's', '^', 'D']
 LINESTYLES = ['-', '--', ':', '-.']
 BUDGET_TICKS = [0.1, 0.5, 1, 2]
@@ -35,10 +36,113 @@ def finish(fig, name):
     for ax in fig.axes:
         ax.set_axisbelow(True)
         ax.spines[['left', 'bottom']].set_color('#68737D')
-    fig.tight_layout(pad=.65, w_pad=1.55)
+    fig.tight_layout(pad=.95, w_pad=1.8)
     fig.savefig(FIGURES / (name + '.pdf'), metadata={'CreationDate': None, 'ModDate': None})
     fig.savefig(BUILD / (name + '.png'), dpi=300)
     plt.close(fig)
+
+
+def study_pipeline():
+    """Summarize how each dataset informs a review decision."""
+    fig, ax = plt.subplots(figsize=(6.6, 1.55))
+    ax.set(xlim=(0, 1), ylim=(0, 1))
+    ax.set_axis_off()
+    cards = [
+        ('01 / ULB', 'Set capacity', 'Which ranking fits\nour review budget?', COLORS[0]),
+        ('02 / HANDBOOK', 'Test added data', 'Do history and feedback\nimprove the list?', '#007364'),
+        ('03 / CARD + MOBILE', 'Audit and retest', 'What gets missed?\nDoes the choice transfer?', COLORS[3]),
+    ]
+    for i, (label, title, question, color) in enumerate(cards):
+        x = .012 + i * .332
+        ax.add_patch(FancyBboxPatch((x, .13), .292, .72,
+                     boxstyle='round,pad=.006,rounding_size=.021',
+                     facecolor='#F4F7FA', edgecolor='#D4DEE6', linewidth=.85))
+        ax.text(x + .021, .70, label, color=color, fontsize=8, weight='bold', va='center')
+        ax.text(x + .021, .53, title, fontsize=10.5, weight='bold', va='center')
+        ax.text(x + .021, .32, question, fontsize=8.2, va='center', linespacing=1.24)
+        if i < 2:
+            ax.annotate('', xy=(x + .325, .51), xytext=(x + .304, .51),
+                        arrowprops={'arrowstyle': '->', 'color': '#546A7C', 'lw': 1.15})
+    fig.subplots_adjust(left=.005,right=.995,bottom=.015,top=.98)
+    finish(fig,'report_pipeline')
+
+
+def mechanism_coverage():
+    """Show shortlist detection and offline rule coverage on a common scale."""
+    data=[row for row in read('handbook_d_test')['mechanisms'] if row['frauds']]
+    labels = {1: 'High amount', 2: 'Compromised terminal', 3: 'Leaked credentials'}
+    methods = (('LR', COLORS[0]), ('IF', COLORS[1]), ('Rules', '#007364'))
+    fig, axes = plt.subplots(1, 3, figsize=(6.6, 1.85), sharey=True)
+    for ax, row in zip(axes, data, strict=True):
+        total = row['frauds']
+        counts = (row['models']['classifier']['TP'], row['models']['IF']['TP'], row['rule_covered_frauds'])
+        for y, (count, (_, color)) in enumerate(zip(counts, methods, strict=True)):
+            ax.barh(y, 100, height=.40, color='#E5EBEF')
+            ax.barh(y, 100*count/total, height=.40, color=color)
+            ax.text(108, y, f'{count}/{total}', va='center', fontsize=7.7, color='#253442')
+        ax.set_title(labels[row['scenario']], fontsize=8.4, loc='left')
+        ax.set(xlim=(0, 149), xticks=[0, 50, 100], ylim=(2.62, -.62))
+        ax.set_yticks(range(3), [name for name, _ in methods])
+        ax.tick_params(axis='y', length=0)
+        ax.grid(visible=False)
+        ax.spines[['left', 'bottom']].set_visible(False)
+        ax.grid(axis='x', visible=True)
+    fig.supxlabel('Fraud detected or flagged (%)', fontsize=8.6, y=.035)
+    finish(fig, 'report_mechanisms')
+
+
+def paysim_tradeoff():
+    """Show the observed non-dominated methods using AP, value and detections."""
+    report=read('review_policy_comparison')['paysim']['test']
+    hashes=[('gaussian_nb','Gaussian NB'),('weighted_lr','Weighted LR'),
+            ('amount','Amount'),('fixed_if','IF256'),('random_forest','Random forest')]
+    points=[]
+    for key,label in hashes:
+        r=report[key]
+        points.append((label,r['AP'],100*r['fraud_amount_coverage'],r['frauds_found']))
+    frontier=sorted((p for p in points if not any(
+        all(a>=b for a,b in zip(q[1:],p[1:],strict=True)) and q[1:]!=p[1:] for q in points
+    )),key=lambda p:p[1])
+    fig,ax=plt.subplots(figsize=(6.6,2.35))
+    ax.plot([p[1] for p in frontier],[p[2] for p in frontier],ls='--',color='#68737D',lw=1,
+            label='Non-dominated methods')
+    offsets=[(7,3),(-4,-13),(-4,12),(5,12),(5,-13)]
+    for i,(label,ap,value,tp) in enumerate(points):
+        on_frontier=any(label==p[0] for p in frontier)
+        ax.scatter(ap,value,s=tp*1.05, marker=('o' if on_frontier else 's'), color=COLORS[0] if on_frontier else '#586671',
+                   edgecolor='white',linewidth=.8,zorder=3)
+        dx,dy=offsets[i]
+        ax.annotate(f'{label} · {tp}',(ap,value),xytext=(dx,dy),
+                    textcoords='offset points',ha='right' if dx<0 else 'left',
+                    fontsize=7.9,color='#253442',va='center')
+    ax.set(xlim=(.026,.115),ylim=(0,100),xlabel='Average precision (AP)',
+           ylabel='Fraud amount covered (%)')
+    ax.legend(loc='lower right')
+    finish(fig,'report_paysim_tradeoff')
+
+
+def cross_dataset_budget():
+    """Compare fixed rankings at the same three budgets on both simulators."""
+    report = read('review_policy_comparison')
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.42))
+    panels = (
+        ('handbook', 'a  Handbook', [('lr_transaction_only', 'Current-payment LR', COLORS[0], 'o', '-'),
+          ('lr_both_history', 'Customer + terminal LR', COLORS[1], 's', '--')]),
+        ('paysim', 'b  PaySim', [('random_forest', 'Random forest', COLORS[3], 'D', '-'),
+          ('fixed_if', 'IF256', COLORS[0], 'o', '--'), ('amount', 'Amount', COLORS[2], '^', ':'),
+          ('weighted_lr', 'Weighted LR', COLORS[1], 's', '-.')]),
+    )
+    fractions = ('0.005', '0.01', '0.02')
+    for ax, (dataset, title, methods) in zip(axes, panels, strict=True):
+        for key, label, color, marker, line in methods:
+            points = [report[dataset]['budget_sweep'][fraction][key]['frauds_found'] for fraction in fractions]
+            ax.plot([.5, 1, 2], points, marker=marker, linestyle=line, color=color,
+                    label=label, markerfacecolor='white' if key == 'random_forest' else color, zorder=3)
+        ax.set_title(title, loc='left')
+        ax.set(xlabel='Review budget (%)', ylabel='Frauds detected', xticks=[.5, 1, 2], xlim=(.42, 2.08))
+        ax.set_ylim((270, 375) if dataset == 'handbook' else (0, 165))
+        ax.legend(loc='lower right', fontsize=7.2)
+    finish(fig, 'report_cross_budget')
 
 
 def figures():
@@ -110,13 +214,13 @@ def figures():
     axes[0].set(xlabel='Labeled training rows (%)', ylabel='Test metric (%)', ylim=(0,100));axes[0].legend(loc='lower right')
     rows=sorted(b['E05']['importances'], key=lambda r:-r['mean'])[:8][::-1]
     axes[1].barh([r['feature'] for r in rows], [r['mean'] for r in rows], xerr=[r['std'] for r in rows], color=COLORS[0], capsize=2)
-    axes[1].set(xlabel='Test AP decrease after permutation')
+    axes[1].set(xlabel='AP decrease after shuffling')
     axes[0].set_title('a  Label availability', loc='left')
     axes[0].set_xticks([5, 10, 25, 50, 100])
     axes[0].set_xlim(0, 105)
     for label, alignment in zip(axes[0].get_xticklabels()[:2], ['right', 'left']):
         label.set_horizontalalignment(alignment)
-    axes[1].set_title('b  Permutation importance', loc='left')
+    axes[1].set_title('b  Feature importance', loc='left')
     axes[1].grid(axis='y', visible=False)
     axes[1].grid(axis='x', visible=True)
     axes[1].axvline(0, color='#68737D', lw=.7)
@@ -124,18 +228,27 @@ def figures():
 
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.65))
     names=['logistic_regression_class_weight','if_sample4096','km_base_raw','amount_descending']
-    labels=['LR','IF4096','Centroid\ndistance','Amount'];x=np.arange(4)
+    labels=['LR','IF4096','Centroid','Amount'];x=np.arange(4)
     axes[0].bar(x-.17,[budget(c['metrics'][n])['recall_at_k']*100 for n in names], .34,label='Fraud count',color=COLORS[0])
     axes[0].bar(x+.17,[budget(c['metrics'][n])['amount_coverage']*100 for n in names],.34,label='Fraud amount',color=COLORS[1],hatch='//',edgecolor='white',linewidth=.5)
     axes[0].set(xticks=x,xticklabels=labels,ylabel='Coverage at 1% (%)',ylim=(0,100));axes[0].legend()
-    for i,n in enumerate(names[:2]):
-        rows=[r for r in c['cost_sensitivity'] if r['method']==n and r['c_FN']==50]
-        axes[1].plot([r['review_fraction']*100 for r in rows],[r['hypothetical_loss'] for r in rows],marker=MARKERS[i], linestyle=LINESTYLES[i],color=COLORS[i],label=['LR','IF4096'][i])
-    axes[1].set(xlabel='Review budget (%)',ylabel='Hypothetical loss');axes[1].legend()
-    axes[0].set_title('a  Count vs. amount coverage', loc='left')
-    axes[1].set_title('b  Loss at 50:1 FN:FP cost', loc='left')
+    lr_budgets = u['metrics']['logistic_regression_class_weight']['budgets']
+    for i,ratio in enumerate((20,50,100)):
+        x_values=[r['review_fraction']*100 for r in lr_budgets]
+        losses=[r['FP']+ratio*r['FN'] for r in lr_budgets]
+        ax=axes[1]
+        ax.plot(x_values,losses,marker=MARKERS[i],linestyle=LINESTYLES[i],color=COLORS[i],
+                label=f'r = {ratio}')
+        low=min(range(len(losses)),key=losses.__getitem__)
+        ax.scatter(x_values[low],losses[low],marker='*',s=92,color=COLORS[i],
+                   edgecolor='white',linewidth=.55,zorder=4)
+    axes[1].set(xlabel='Review budget (%)',ylabel='Hypothetical loss')
+    axes[1].legend(loc='upper center',ncol=3,fontsize=7)
+    axes[0].set_title('a  Count and value', loc='left')
+    axes[1].set_title('b  Loss by review budget', loc='left')
     axes[1].set_xticks(BUDGET_TICKS, ['0.1', '0.5', '1', '2'])
     axes[1].set_xlim(0, 2.06)
+    axes[1].set_ylim(top=2750)
     finish(fig,'report_amount')
 
     fig,axes=plt.subplots(1,2,figsize=(6.6,2.65));views=['transaction_only','customer_history','terminal_history','both_history','both_history_graph'];x=np.arange(5)
@@ -148,7 +261,7 @@ def figures():
             ax.set(xticks=x,xticklabels=['Current','Customer','Terminal','Both','+Relation'],ylabel='AP' if key=='AP' else 'Recall at 1% (%)',ylim=(0,.35 if key=='AP' else 35))
             ax.tick_params(axis='x',rotation=0, labelsize=7)
     axes[0].set_title('a  Overall ranking', loc='left')
-    axes[1].set_title('b  Fixed review capacity', loc='left')
+    axes[1].set_title('b  Recall at fixed capacity', loc='left')
     axes[0].legend(loc='upper right', ncol=2)
     finish(fig,'report_context')
 
@@ -161,12 +274,17 @@ def figures():
             x=np.array(rates)*100;ax.plot(x,[np.mean(v) for v in values],marker=MARKERS[i], linestyle=LINESTYLES[i],color=COLORS[i],label=['LR','IF'][i])
             ax.fill_between(x,[min(v) for v in values],[max(v) for v in values],color=COLORS[i],alpha=.14)
             ax.set(xlabel='History events omitted (%)',ylabel='AP' if key=='AP' else 'Recall at 1% (%)',ylim=(0,.30 if key=='AP' else 30))
-    for ax, title in zip(axes, ['a  Overall ranking', 'b  Fixed review capacity']):
+    for ax, title in zip(axes, ['a  Overall ranking', 'b  Recall at fixed capacity']):
         ax.set_title(title, loc='left')
         ax.set_xticks([0, 10, 30])
         ax.set_xlim(-1, 31)
     axes[0].legend(loc='upper right')
     finish(fig,'report_stress')
+
+    study_pipeline()
+    mechanism_coverage()
+    paysim_tradeoff()
+    cross_dataset_budget()
 
 
 def audit_tables():
@@ -200,16 +318,23 @@ def audit_tables():
             raise ValueError('Report numerical table differs from source: ' + name)
         checked.append(name if second_header is None else name + ' / ' + second_header)
 
-    u, c, b, e, h, d, p = (read(n) for n in [
-        'ulb_test', 'c_test', 'b_extensions_test', 'c_extensions_test',
-        'handbook_test', 'handbook_d_test', 'paysim_test'])
-    if any(v['phase'] != 'test' for v in [u, c, b, e, h, d, p]):
+    u, e, h, d, p = (read(n) for n in [
+        'ulb_test', 'c_extensions_test', 'handbook_test', 'handbook_d_test', 'paysim_test'])
+    if any(v['phase'] != 'test' for v in [u, e, h, d, p]):
         raise ValueError('Report figures/tables require formal test results')
     freeze = read('group_freeze')
     rows = []
-    for key, label in [('ulb','ULB, cleaned'),('handbook','Handbook'),('paysim','PaySim sample')]:
+    questions = {
+        'ULB': 'How should we rank transactions and set review capacity?',
+        'Handbook': 'Which histories and feedback help, and what gets missed?',
+        'PaySim': 'Does the ranking change in mobile payments?',
+    }
+    for key, label in [('ulb', 'ULB'), ('handbook', 'Handbook'), ('paysim', 'PaySim')]:
         parts = freeze['data'][key]['partitions']
-        rows.append([label, *[f"{parts[n]['rows']:,} / {parts[n]['frauds']:,}" for n in ['train','validation','test']]])
+        test = parts['test']
+        slots = (test['rows'] + 99) // 100
+        splits = [f"{parts[n]['rows']:,} / {parts[n]['frauds']:,}" for n in ['train', 'validation', 'test']]
+        rows.append([label, *splits, f"{slots:,} ({test['frauds']/test['rows']:.2%})", questions[label]])
     check('Dataset', rows)
     model_names = [('logistic_regression_original','LR'),('decision_tree_original','Decision tree'),
                    ('gaussian_nb_original','Gaussian NB'),('random_forest_original','Random forest'),
@@ -222,20 +347,6 @@ def audit_tables():
         rows.append([label, f"{m['AP']:.4f}", q['TP'], q['FP'],
                      f"{q['recall_at_k']*100:.2f}", f"{q['precision_at_k']*100:.2f}"])
     check('Method', rows)
-    rows = []
-    for lr, iff in zip(c['groups']['logistic_regression_class_weight']['groups'],
-                       c['groups']['if_sample4096']['groups']):
-        a, z = lr['global_budget_allocation'][2], iff['global_budget_allocation'][2]
-        rows.append([lr['cluster_id'],lr['within_group']['n_samples'],lr['within_group']['n_positive'],
-                     f"{a['reviewed_in_group']} / {a['frauds_detected_in_group']}",
-                     f"{z['reviewed_in_group']} / {z['frauds_detected_in_group']}"])
-    check('Cluster',rows)
-    rows=[]
-    for f in b['E03']['fractions']:
-        ms=[r['metrics'] for r in b['E03']['conditions'] if r['fraction']==f]
-        aps=[r['AP'] for r in ms];tps=[budget(r)['TP'] for r in ms]
-        rows.append([f'{100*f:g}%',f'{np.mean(aps):.4f}',f'{min(aps):.4f}–{max(aps):.4f}',f'{min(tps)}–{max(tps)}'])
-    check('Labels visible',rows)
     rows=[]
     for scheme,label in [('paired_rows','Paired rows (500)'),('paired_time_blocks','Time blocks (200)')]:
         z=e['uncertainty']['schemes'][scheme]['differences']['logistic_regression_class_weight minus if_sample4096']
@@ -270,13 +381,6 @@ def audit_tables():
                          f"{100*tp/(tp+result['frauds_missed']):.2f}"])
     check('PaySim method', rows)
     supplement = read('review_supplement')
-    check('Budget', [
-        [f"{100*r['budget']:g}%", r['reviews'], r['found'], r['normal_reviews'],
-         f"{100*r['amount_coverage']:.2f}",
-         '—' if i == 0 else f"+{r['extra_frauds']} / +{r['extra_normal_reviews']}"]
-        for i, r in enumerate(supplement['ulb_workload'])
-    ])
-
     def span(records, field):
         values = [record[field] for record in records]
         low, high = min(values), max(values)
@@ -290,15 +394,6 @@ def audit_tables():
         rows.append([label, records[0]['reviews'], span(records, 'policy_found'),
                      span(records, 'ranking_found')])
     check('Feedback policy', rows)
-    sequence = supplement['sequence']['results']
-    rows = []
-    for name, label in [('history', 'Existing histories'),
-                        ('unordered', 'History + count'),
-                        ('ordered', 'History + order')]:
-        result = sequence[name]
-        rows.append([label, result['reviews'], result['found'], f"{result['AP']:.4f}"])
-    check('History features', rows)
-
     groups = supplement['probabilistic_groups']['groups']
     fields = ('rows', 'frauds', 'reviews', 'found')
     check('GMM group', [[f'Component {i}', *[groups[f'component_{i}'][field]
@@ -307,6 +402,21 @@ def audit_tables():
     check('Ranking', [[label, methods[name]['reviews'], methods[name]['found'], f"{methods[name]['AP']:.4f}"]
                       for name, label in [('amount', 'Absolute amount'),
                                           ('customer_ratio', 'Customer-relative amount')]])
+    sweep_keys = (
+        ('handbook', 'Handbook', [('lr_transaction_only', 'Current-payment LR'),
+         ('lr_customer_history', 'Customer LR'), ('lr_terminal_history', 'Terminal LR'),
+         ('lr_both_history', 'Customer + terminal LR')]),
+        ('paysim', 'PaySim', [('weighted_lr', 'Weighted LR'), ('amount', 'Amount'),
+         ('random_forest', 'Random forest'), ('fixed_if', 'IF256')]),
+    )
+    policy = read('review_policy_comparison')
+    rows = []
+    for dataset, label, methods in sweep_keys:
+        for key, method in methods:
+            values = [policy[dataset]['budget_sweep'][f][key] for f in ('0.005', '0.01', '0.02')]
+            rows.append([f'{label} · {method}', *[
+                f"{r['frauds_found']} / {100*r['fraud_amount_coverage']:.1f}" for r in values]])
+    check('Budget comparison', rows)
     return checked
 
 

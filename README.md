@@ -126,7 +126,7 @@ python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --ou
 python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json
 ```
 
-脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序，并补跑随机森林和高斯朴素贝叶斯。回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)，解释见报告 §4.4 与 §4.7。
+脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序，并补跑随机森林和高斯朴素贝叶斯。回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)。Handbook 与 PaySim 在 0.5%、1% 和 2% 下比较同一排序的检出和金额覆盖，Handbook 另报终端受损欺诈检出。解释见报告 §4.2、§4.4–4.6 和附录 B。
 
 附录 D 的 SMOTE 和 robROSE 对照保存在[固定的文献实验版本](https://github.com/congrenhang-ship-it/AIAA3111-Group20/tree/1f1056f463392b37ad7ebecf07e3b9af2c958d2a)。运行方法、R 依赖、作者代码版本和两套输出见[分支说明](https://github.com/congrenhang-ship-it/AIAA3111-Group20/blob/1f1056f463392b37ad7ebecf07e3b9af2c958d2a/report/B_CLASSIFICATION.md)。在独立 checkout 运行，不需要改动 main 的正式冻结。
 

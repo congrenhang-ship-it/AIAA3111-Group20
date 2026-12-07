@@ -1,4 +1,4 @@
-"""Evaluate the report's two retrospective fixed-capacity review policies."""
+"""Evaluate retrospective review policies and budget sensitivity across datasets."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score
 from sklearn.preprocessing import OneHotEncoder
@@ -17,9 +18,13 @@ sys.path.insert(0, str(ROOT / "code"))
 
 from classification import score_model, train_model
 from evaluation import partition_description
+from handbook import CONTEXT_COLUMNS, SPLIT_DAYS
 from paysim import SEED, _scores as paysim_scores, _view as paysim_view, load_paysim_sample
 from preprocessing import data_sha256, get_features, load_data, split_data
+from temporal import DAY_SECONDS, handbook_history_builder
 from unsupervised import fit_isolation_forest
+
+BUDGETS = (0.005, 0.01, 0.02)
 
 
 def ranking(rows, scores, priority=None):
@@ -113,6 +118,35 @@ def compare_ulb(path, freeze, formal):
     }
 
 
+def compare_handbook(path, freeze, formal):
+    if data_sha256(path) != freeze["data_sha256"]:
+        raise ValueError("Handbook data differ from the frozen input")
+    rows = pd.read_csv(path, float_precision="round_trip")
+    train_end, start, stop = SPLIT_DAYS
+    train = rows.loc[rows.Time.lt(train_end * DAY_SECONDS)]
+    test = rows.loc[rows.Time.ge(start * DAY_SECONDS) & rows.Time.lt(stop * DAY_SECONDS)]
+    if partition_description(test) != freeze["partitions"]["test"]:
+        raise ValueError("Handbook test identities differ from the project freeze")
+
+    views = handbook_history_builder(rows[CONTEXT_COLUMNS])
+    results = {str(fraction): {} for fraction in BUDGETS}
+    for view_name, features in views.items():
+        method = "lr_" + view_name
+        model = train_model(features.loc[train.row_id], train.Class, "logistic_regression", "class_weight", SEED)
+        order = ranking(test, score_model(model, features.loc[test.row_id]))
+        for fraction in BUDGETS:
+            k = ceil(fraction * len(test))
+            summary = review_summary(test, order, k)
+            summary["terminal_compromise_found"] = int(test.iloc[order[:k]].TX_FRAUD_SCENARIO.eq(2).sum())
+            verify_baseline(summary, formal, method)
+            results[str(fraction)][method] = summary
+
+    terminal = next(row for row in formal["E15"]["mechanisms"] if row["scenario"] == 2)
+    if results["0.01"]["lr_both_history"]["terminal_compromise_found"] != terminal["models"]["classifier"]["TP"]:
+        raise ValueError("Handbook terminal-compromise count differs from the formal report")
+    return {"terminal_compromise_frauds": terminal["frauds"], "budget_sweep": results}
+
+
 def compare_paysim(path, freeze, formal):
     partitions, provenance = load_paysim_sample(path)
     if provenance != freeze:
@@ -133,8 +167,9 @@ def compare_paysim(path, freeze, formal):
     for method in ("gaussian_nb", "random_forest"):
         model = train_model(features, train.Class, method, "original", SEED)
         scores_by_method[method] = score_model(model, test_features)
+    orders = {method: ranking(test, scores) for method, scores in scores_by_method.items()}
     for method, scores in scores_by_method.items():
-        results[method] = review_summary(test, ranking(test, scores), budget, by_type=True)
+        results[method] = review_summary(test, orders[method], budget, by_type=True)
         results[method]["AP"] = float(average_precision_score(test.Class, scores))
         if method in formal["metrics"]:
             verify_baseline(results[method], formal, method)
@@ -142,12 +177,22 @@ def compare_paysim(path, freeze, formal):
     priority = test.type.isin(priority_types)
     order = ranking(test, test.Amount.to_numpy(), priority)
     results["type_then_amount"] = review_summary(test, order, budget, by_type=True)
-    amount_order = ranking(test, test.Amount.to_numpy())
+    amount_order = orders["amount"]
+    sweep = {}
+    for fraction in BUDGETS:
+        k = ceil(fraction * len(test))
+        sweep[str(fraction)] = {}
+        for method in ("weighted_lr", "amount", "random_forest", "fixed_if"):
+            summary = review_summary(test, orders[method], k)
+            if method in formal["metrics"]:
+                verify_baseline(summary, formal, method)
+            sweep[str(fraction)][method] = summary
     return {
         "partitions": provenance["partitions"],
         "priority_types": priority_types,
         "same_review_list_as_amount": bool(np.array_equal(order[:budget], amount_order[:budget])),
         "test": results,
+        "budget_sweep": sweep,
     }
 
 
@@ -161,11 +206,16 @@ def main():
     freeze = json.loads(freeze_path.read_text())["data"]
     ulb_formal = json.loads((tables / "ulb_test.json").read_text())
     paysim_formal = json.loads((tables / "paysim_test.json").read_text())
+    handbook_formal = json.loads((tables / "handbook_test.json").read_text())
     if args.output.exists():
         parser.error("Use a new output path")
     print("Comparing ULB queues", flush=True)
     with threadpool_limits(limits=1):
         ulb = compare_ulb(args.data_dir / "creditcard.csv", freeze["ulb"], ulb_formal)
+        print("Comparing Handbook queues", flush=True)
+        handbook = compare_handbook(
+            args.data_dir / "handbook/v1/transactions.csv", freeze["handbook"], handbook_formal
+        )
         print("Comparing PaySim queues", flush=True)
         paysim = compare_paysim(args.data_dir / "paysim_v2.zip", freeze["paysim"], paysim_formal)
     report = {
@@ -174,6 +224,7 @@ def main():
         "tie_break": "Stable row ID ascending after score and any priority tier",
         "ulb": ulb,
         "paysim": paysim,
+        "handbook": handbook,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as file:

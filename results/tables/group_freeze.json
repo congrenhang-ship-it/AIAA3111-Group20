@@ -29741,7 +29741,7 @@
     "code/validation/run_d_validation.py": "64b57662bf2c2b5a53c3b462043e0abf29359d3219cd44fe0a26175eaa1a4b37",
     "code/validation/test_classification.py": "8a792349614f221d207ab356d7984170d9a14c4f5fdd5f8e5b06bdabf0799cb2",
     "code/workflows/build_supplement.py": "e5acf34241d1b4332a777667cf91cf73ed484e880297c5bad49cf69593775d37",
-    "code/workflows/compare_review_policies.py": "3021d18ebecda74489529def6dec1ed7ac5578bf53670ec4f4e9bdb1905eb184",
+    "code/workflows/compare_review_policies.py": "977416d2bfe015d9917556064288b9811cf39c3a27859715b0b45a435e5e56cc",
     "code/workflows/download_data.py": "98596ff062e1fd98916b988393e0d01ec8db16347bcd4a8e0639892dd7d1f653",
     "code/workflows/finalize.py": "1a9ca0ab5454dd957e9a6fcde01dec9e6a63ef85739dfb80497430aa1ef1e30c",
     "requirements.txt": "a7342b928446c04f31b418254d672920c3410ff068a800ec1e4500bf20e00a60",
@@ -29977,6 +29977,18 @@
         "code/validation/compare_literature.py"
       ],
       "reason": "Register the standalone comparison added by the literature branch merge.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "add_cross_dataset_budget_sweep",
+      "date": "2026-12-07",
+      "reference_commit": "e080829d6b225a7c88d1ee496eea48ce3de07c9c",
+      "previous_freeze_sha256": "626bb81859bb7536895f4a9e755cbc46a023448dbdee6456c96af822f613098b",
+      "changed_files": [
+        "code/workflows/compare_review_policies.py"
+      ],
+      "reason": "Extend the standalone retrospective workflow with fixed-ranking budget sweeps. The formal training and scoring workflow does not import it.",
       "models_unchanged": true,
       "parameters_or_reference_results_reselected": false
     }
