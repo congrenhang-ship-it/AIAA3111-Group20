@@ -47,5 +47,17 @@ class LiteratureChecks(unittest.TestCase):
             for family in ['smote_lr','author_robrose_lr']:
                 self.assertEqual([r['seed'] for r in specs if r['track']==track and r['family']==family],[42,43,44])
 
+    def test_repair_has_separate_identity_and_preserves_original_protocol(self):
+        original=module.protocol()
+        repaired=module.protocol(mcd_repair=True)
+        self.assertNotIn('mcd_repair',original)
+        self.assertIn('mcd_repair',repaired)
+        self.assertEqual(original,module.protocol())
+        specs=repaired['specifications']
+        self.assertEqual(len(specs),16)
+        self.assertFalse(any(s['family']=='author_robrose_lr' for s in specs))
+        for track in ['matched30','paper29']:
+            self.assertEqual([s['seed'] for s in specs if s['track']==track and s['family']=='robrose_detmcd_lr'],[42,43,44])
+
 
 if __name__=='__main__':unittest.main()

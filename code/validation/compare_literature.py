@@ -65,20 +65,20 @@ def predicted(bundle, data):
     return bundle["classifier"].predict_proba(x)[:, positive]
 
 
-def specifications():
+def specifications(mcd_repair=False):
     specs = [{"track": "matched30", "family": family, "seed": 42}
              for family in ["project_lr", "project_weighted_lr", "project_rf"]]
     specs += [{"track": "paper29", "family": "unpenalized_lr", "seed": 42}]
     specs += [{"track": track, "family": family, "seed": seed}
               for track in ["matched30", "paper29"]
-              for family in ["smote_lr", "author_robrose_lr"] for seed in SEEDS]
+              for family in ["smote_lr", "robrose_detmcd_lr" if mcd_repair else "author_robrose_lr"] for seed in SEEDS]
     for spec in specs:
         spec["name"] = f"{spec['track']}_{spec['family']}_seed{spec['seed']}"
     return specs
 
 
-def protocol():
-    return {
+def protocol(mcd_repair=False):
+    result = {
         "paper": "Baesens et al. (2021), robROSE, Statistical Methods & Applications",
         "doi": "10.1007/s10260-021-00573-7",
         "author_source": "https://github.com/SebastiaanHoppner/robROSE",
@@ -96,18 +96,29 @@ def protocol():
             "Seeds 42/43/44 declared here; authors R implementation used unchanged with alpha=.5,const=1,dup_size=9",
         ],
         "validation_only_selection": "family mean TP@1%; mean AP; lexical name; seed42 is deployment replicate, not best seed",
-        "budgets": [.001, .005, .01, .02], "specifications": specifications(),
+        "budgets": [.001, .005, .01, .02], "specifications": specifications(mcd_repair),
     }
+    if mcd_repair:
+        result["mcd_repair"] = {
+            "label": "robROSE with deterministic-MCD fallback; adapted method, not unmodified author run",
+            "trigger": "Fast MCD errors or invalid/nonfinite distances, center, or non-positive-definite covariance",
+            "fallback": "robustbase::covMcd(nsamp='deterministic'), same alpha=.5; reset sampling RNG to pre-Fast-MCD state",
+            "no_changes": "No jitter, feature removal, alpha search, covariance ridge, seed selection, or test-based repair tuning",
+            "diagnosis": "Full minority matrix has rank 30/29; Fast MCD returned on.hyperplane count=0 and NaN estimates",
+            "reference": "https://cran.r-project.org/web/packages/robustbase/refman/robustbase.html#covMcd",
+        }
+        result["declared_adaptations"][-1] = "Seeds 42/43/44 fixed; author function with scoped covMcd adapter; alpha=.5,const=1,dup_size=9 unchanged"
+    return result
 
 
-def summarize():
+def summarize(prefix="literature"):
     """Publish all fixed conditions, including failures; seed ranges are not CIs."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     all_rows=[]
-    for phase,filename in [("validation","literature_development.json"),
-                           ("retrospective_test","literature_test_extension.json")]:
+    for phase,filename in [("validation",f"{prefix}_development.json"),
+                           ("retrospective_test",f"{prefix}_test_extension.json")]:
         data=json.loads((ROOT/"results/tables"/filename).read_text())
         for row in data["results"]:
             if row["status"]!="ok":
@@ -117,11 +128,11 @@ def summarize():
                 all_rows.append({"phase":phase,**{k:row[k] for k in ["track","family","seed","status"]},
                                  "AP":row["metrics"]["AP"],**b})
     frame=pd.DataFrame(all_rows)
-    frame.to_csv(ROOT/"results/tables/literature_comparison.csv",index=False)
+    frame.to_csv(ROOT/f"results/tables/{prefix}_comparison.csv",index=False)
     figure,axes=plt.subplots(2,2,figsize=(12,8),layout="constrained")
     labels={"project_lr":"Original LR","project_weighted_lr":"Weighted LR",
             "project_rf":"Random forest","unpenalized_lr":"Unpenalized LR",
-            "smote_lr":"SMOTE + LR"}
+            "smote_lr":"SMOTE + LR", "robrose_detmcd_lr":"robROSE (MCD repair) + LR"}
     for i,track in enumerate(["matched30","paper29"]):
         selected=frame[(frame.phase=="retrospective_test") & (frame.track==track) &
                        (frame.status=="ok") & (frame.review_fraction==.01)]
@@ -137,19 +148,23 @@ def summarize():
             ax.set_ylabel("AP" if metric=="AP" else "Mean frauds in 568 reviews")
             ax.set_ylim(0,1 if metric=="AP" else 74)
             for k,m in enumerate(means):ax.text(k,m+(.012 if metric=="AP" else 1),f"{m:.4f}" if metric=="AP" else f"{m:.1f}",ha="center",fontsize=9)
-    figure.suptitle("ULB retrospective literature-method comparison\nBars: mean; whiskers: three-seed range where applicable (not confidence intervals).\nAuthor robROSE failed on all six configurations; no scores imputed.",fontsize=12)
-    figure.savefig(ROOT/"results/figures/literature_comparison.png",dpi=180)
+    note = ("Adapted deterministic-MCD fallback; original author failures retained separately."
+            if "robrose_detmcd_lr" in set(frame.family) else
+            "Author robROSE failed on all six configurations; no scores imputed.")
+    figure.suptitle("ULB retrospective literature-method comparison\nBars: mean; whiskers: three-seed range where applicable (not confidence intervals).\n"+note,fontsize=12)
+    figure.savefig(ROOT/f"results/figures/{prefix}_comparison.png",dpi=180)
     plt.close(figure)
 
 
 def run(args):
+    prefix = "literature_mcd_repaired" if args.mcd_repair else "literature"
+    declared_protocol = protocol(args.mcd_repair)
     raw_hash = data_sha256(args.data)
     if raw_hash != ULB_SHA256:
         raise ValueError("Raw ULB checksum mismatch")
     train, validation, test = split_data(load_data(args.data))
     partitions = {name: partition_description(frame) for name, frame in
                   [("train", train), ("validation", validation), ("test", test)]}
-    reference = json.loads((ROOT/"results/tables/group_freeze.json").read_text(encoding="utf-8"))
     expected = json.loads((ROOT/"results/tables/d_freeze.json").read_text())["partitions"]
     for name, summary in partitions.items():
         if summary["row_ids_sha256"] != expected[name]["row_ids_sha256"]:
@@ -160,6 +175,8 @@ def run(args):
     provenance = {"python": platform.python_version(), "data_sha256": raw_hash,
                   "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   "runner_sha256": file_hash(Path(__file__)),
+                  "bridge_sha256": file_hash(ROOT/"code/validation/reproduce_robrose.R"),
+                  "adapter_sha256": file_hash(ROOT/"code/validation/robrose_mcd_adapter.R") if args.mcd_repair else None,
                   "author_source_sha256": file_hash(source/"robROSE/R/robROSE.R"),
                   "versions": {p: importlib.metadata.version(p) for p in
                                ["numpy", "pandas", "scikit-learn", "imbalanced-learn"]},
@@ -168,13 +185,14 @@ def run(args):
         if output.exists() and not args.resume:
             raise ValueError("Choose a new output directory to preserve evidence")
         if args.resume and ((output/"development.json").exists() or
-                json.loads((output/"protocol.json").read_text()) != protocol()):
+                json.loads((output/"protocol.json").read_text()) != declared_protocol):
             raise ValueError("Resume only interrupted runs with the identical protocol")
         output.mkdir(parents=True, exist_ok=True)
         author_commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
         if author_commit != AUTHOR_COMMIT:
             raise ValueError("Unexpected author source revision")
-        write(output/"protocol.json", protocol())
+        write(output/"protocol.json", declared_protocol)
+        write(ROOT/f"results/tables/{prefix}_protocol.json", declared_protocol)
         scalers, matrices = {}, {}
         for track in ["matched30", "paper29"]:
             x = view(train, track)
@@ -183,7 +201,7 @@ def run(args):
             pd.DataFrame(matrices[track], columns=x.columns).assign(Class=train.Class.to_numpy()).to_csv(
                 output/f"{track}_training.csv", index=False)
         rows = []
-        for spec in specifications():
+        for spec in specifications(args.mcd_repair):
             print("Fitting", spec["name"], flush=True)
             start = time.perf_counter()
             track, family, seed = spec["track"], spec["family"], spec["seed"]
@@ -212,27 +230,30 @@ def run(args):
                     if family == "smote_lr":
                         x, y = SMOTE(sampling_strategy={1: int((y==1).sum())*10},
                                      random_state=seed, k_neighbors=5).fit_resample(x, y)
-                    elif family == "author_robrose_lr":
+                    elif family in ["author_robrose_lr", "robrose_detmcd_lr"]:
                         synthetic = output/(spec["name"]+"_synthetic.csv")
                         audit = output/(spec["name"]+"_R.csv")
                         completed=subprocess.run([str(args.rscript.resolve()), "--vanilla",
                             str(ROOT/"code/validation/reproduce_robrose.R"), str(output/f"{track}_training.csv"),
-                            str(source/"robROSE/R/robROSE.R"), str(synthetic), str(seed), str(audit)],
+                            str(source/"robROSE/R/robROSE.R"), str(synthetic), str(seed), str(audit),
+                            "deterministic-fallback" if args.mcd_repair else "author"],
                             cwd=ROOT, capture_output=True, text=True, errors="replace")
                         (output/(spec["name"]+"_R.log")).write_text(completed.stdout+completed.stderr,encoding="utf-8")
                         if completed.returncode:
-                            rows.append({**spec,"status":"failed", "stage":"unmodified_author_sampler",
+                            rows.append({**spec,"status":"failed", "stage":"adapted_sampler" if args.mcd_repair else "unmodified_author_sampler",
                                          "error":completed.stderr[-2500:]})
                             write(output/"partial_results.json",rows)
                             print("Author sampler failed; recorded",spec["name"],flush=True)
                             continue
                         generated = pd.read_csv(synthetic)
+                        if len(generated) != 9 * int((y == 1).sum()):
+                            raise ValueError("Unexpected synthetic row count")
                         names = list(view(train, track).columns)
                         values = generated[names].to_numpy()
                         if not np.isfinite(values).all() or not generated.Class.eq(1).all():
                             raise ValueError("Invalid synthetic minority output")
                         x, y = np.concatenate([x, values]), np.concatenate([y, generated.Class.to_numpy()])
-                        metadata = pd.read_csv(audit).iloc[0].to_dict()
+                        metadata = pd.read_csv(audit).fillna("").iloc[0].to_dict()
                     metadata["fit_rows"] = len(y)
                     metadata["fit_frauds"] = int((y==1).sum())
                     classifier = LogisticRegression(C=1. if track=="matched30" else np.inf,
@@ -258,13 +279,15 @@ def run(args):
                 means.append({"family":family,"mean_TP":float(np.mean(tp)),
                               "mean_AP":float(np.mean([s["metrics"]["AP"] for s in group]))})
             families[track] = min(means,key=lambda s:(-s["mean_TP"],-s["mean_AP"],s["family"]))
-        summary={"phase":"development", "protocol":protocol(), "partitions":partitions,
+        summary={"phase":"development", "protocol":declared_protocol, "partitions":partitions,
                  "provenance":provenance,"results":rows,"selected_families":families,
                  "original_freeze_sha256":original_freeze_hash}
         write(output/"development.json",summary)
-        write(ROOT/"results/tables/literature_development.json",summary)
+        write(ROOT/f"results/tables/{prefix}_development.json",summary)
     else:
         development=json.loads((output/"development.json").read_text())
+        if development["protocol"] != declared_protocol:
+            raise ValueError("Development protocol differs from requested test protocol")
         if development["original_freeze_sha256"] != original_freeze_hash:
             raise ValueError("Original freeze changed")
         rows=[]
@@ -287,8 +310,8 @@ def run(args):
                  "partitions":partitions,"provenance":provenance,"results":rows,
                  "development_sha256":file_hash(output/"development.json"),
                  "original_freeze_sha256":original_freeze_hash}
-        write(ROOT/"results/tables/literature_test_extension.json",summary)
-        summarize()
+        write(ROOT/f"results/tables/{prefix}_test_extension.json",summary)
+        summarize(prefix)
     if file_hash(ROOT/"results/tables/group_freeze.json")!=original_freeze_hash:
         raise AssertionError("Original freeze was modified")
     print(json.dumps(summary["selected_families"],indent=2),flush=True)
@@ -302,4 +325,8 @@ if __name__ == "__main__":
     p.add_argument("--author-source",type=Path,default=ROOT/"data/literature_source/robROSE")
     p.add_argument("--rscript",type=Path,default=ROOT/"data/r_runtime/bin/Rscript.exe")
     p.add_argument("--resume",action="store_true",help="Reuse verified artifacts from an interrupted identical protocol only")
-    run(p.parse_args())
+    p.add_argument("--mcd-repair",action="store_true",help="Explicitly adapt robROSE with a validated deterministic-MCD fallback; separate public results")
+    args = p.parse_args()
+    if args.mcd_repair and args.output == ROOT/"data/literature_reproduction_20261207":
+        args.output = ROOT/"data/literature_mcd_repaired_20261207"
+    run(args)
