@@ -123,9 +123,12 @@ def run(args):
                                ["numpy", "pandas", "scikit-learn", "imbalanced-learn"]},
                   "command": [sys.executable, *sys.argv]}
     if args.phase == "development":
-        if output.exists():
+        if output.exists() and not args.resume:
             raise ValueError("Choose a new output directory to preserve evidence")
-        output.mkdir(parents=True)
+        if args.resume and ((output/"development.json").exists() or
+                json.loads((output/"protocol.json").read_text()) != protocol()):
+            raise ValueError("Resume only interrupted runs with the identical protocol")
+        output.mkdir(parents=True, exist_ok=True)
         author_commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
         if author_commit != AUTHOR_COMMIT:
             raise ValueError("Unexpected author source revision")
@@ -144,6 +147,18 @@ def run(args):
             track, family, seed = spec["track"], spec["family"], spec["seed"]
             bundle = {"track": track}
             metadata = {}
+            cached = output/(spec["name"]+".joblib")
+            if args.resume and cached.exists():
+                bundle=joblib.load(cached)
+                with threadpool_limits(limits=1):
+                    scores=predicted(bundle,validation)
+                saved=np.load(output/(spec["name"]+"_validation.npz"))
+                np.testing.assert_array_equal(saved["row_id"],validation.row_id)
+                np.testing.assert_allclose(scores,saved["score"],rtol=1e-12,atol=1e-12)
+                rows.append({**spec,"status":"ok","fit_seconds":None,
+                             "sampling":{"reused_from_interrupted_same_protocol_run":True},
+                             "model_sha256":file_hash(cached),"metrics":assess(validation,scores)})
+                continue
             with threadpool_limits(limits=1), warnings.catch_warnings():
                 warnings.simplefilter("error", ConvergenceWarning)
                 if family.startswith("project_"):
@@ -158,10 +173,17 @@ def run(args):
                     elif family == "author_robrose_lr":
                         synthetic = output/(spec["name"]+"_synthetic.csv")
                         audit = output/(spec["name"]+"_R.csv")
-                        subprocess.run([str(args.rscript.resolve()), "--vanilla",
+                        completed=subprocess.run([str(args.rscript.resolve()), "--vanilla",
                             str(ROOT/"code/validation/reproduce_robrose.R"), str(output/f"{track}_training.csv"),
                             str(source/"robROSE/R/robROSE.R"), str(synthetic), str(seed), str(audit)],
-                            check=True, cwd=ROOT)
+                            cwd=ROOT, capture_output=True, text=True, errors="replace")
+                        (output/(spec["name"]+"_R.log")).write_text(completed.stdout+completed.stderr,encoding="utf-8")
+                        if completed.returncode:
+                            rows.append({**spec,"status":"failed", "stage":"unmodified_author_sampler",
+                                         "error":completed.stderr[-2500:]})
+                            write(output/"partial_results.json",rows)
+                            print("Author sampler failed; recorded",spec["name"],flush=True)
+                            continue
                         generated = pd.read_csv(synthetic)
                         names = list(view(train, track).columns)
                         values = generated[names].to_numpy()
@@ -179,13 +201,17 @@ def run(args):
             joblib.dump(bundle, output/(spec["name"]+".joblib"))
             np.savez_compressed(output/(spec["name"]+"_validation.npz"), row_id=validation.row_id,
                                 Class=validation.Class, score=scores)
-            rows.append({**spec, "fit_seconds": time.perf_counter()-start,
+            rows.append({**spec, "status":"ok", "model_sha256":file_hash(output/(spec["name"]+".joblib")),
+                         "fit_seconds": time.perf_counter()-start,
                          "sampling": metadata, "metrics": assess(validation, scores)})
+            write(output/"partial_results.json",rows)
         families = {}
         for track in ["matched30", "paper29"]:
             means = []
             for family in sorted({s["family"] for s in rows if s["track"]==track}):
                 group=[s for s in rows if s["track"]==track and s["family"]==family]
+                if any(s["status"]!="ok" for s in group):
+                    continue
                 tp=[next(b["TP"] for b in s["metrics"]["budgets"] if b["review_fraction"]==.01) for s in group]
                 means.append({"family":family,"mean_TP":float(np.mean(tp)),
                               "mean_AP":float(np.mean([s["metrics"]["AP"] for s in group]))})
@@ -200,13 +226,19 @@ def run(args):
         if development["original_freeze_sha256"] != original_freeze_hash:
             raise ValueError("Original freeze changed")
         rows=[]
-        for spec in development["protocol"]["specifications"]:
+        for record in development["results"]:
+            spec={k:record[k] for k in ["name","track","family","seed"]}
+            if record["status"]!="ok":
+                rows.append({**spec,"status":"not_evaluated_training_failed"})
+                continue
+            if file_hash(output/(spec["name"]+".joblib"))!=record["model_sha256"]:
+                raise ValueError("Frozen model file changed")
             bundle=joblib.load(output/(spec["name"]+".joblib"))
             with threadpool_limits(limits=1):
                 scores=predicted(bundle,test)
             np.savez_compressed(output/(spec["name"]+"_retrospective_test.npz"),row_id=test.row_id,
                                 Class=test.Class,score=scores)
-            rows.append({**spec,"metrics":assess(test,scores)})
+            rows.append({**spec,"status":"ok","metrics":assess(test,scores)})
         summary={"phase":"retrospective_test_extension","fresh_holdout":False,
                  "note":"Original test was examined before this protocol; no new confirmatory claim.",
                  "protocol":development["protocol"],"selected_families":development["selected_families"],
@@ -226,4 +258,5 @@ if __name__ == "__main__":
     p.add_argument("--output",type=Path,default=ROOT/"data/literature_reproduction_20261207")
     p.add_argument("--author-source",type=Path,default=ROOT/"data/literature_source/robROSE")
     p.add_argument("--rscript",type=Path,default=ROOT/"data/r_runtime/bin/Rscript.exe")
+    p.add_argument("--resume",action="store_true",help="Reuse verified artifacts from an interrupted identical protocol only")
     run(p.parse_args())
