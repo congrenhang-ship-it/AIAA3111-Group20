@@ -253,7 +253,7 @@ def run(args):
                         if not np.isfinite(values).all() or not generated.Class.eq(1).all():
                             raise ValueError("Invalid synthetic minority output")
                         x, y = np.concatenate([x, values]), np.concatenate([y, generated.Class.to_numpy()])
-                        metadata = pd.read_csv(audit).fillna("").iloc[0].to_dict()
+                        metadata = pd.read_csv(audit, keep_default_na=False).iloc[0].to_dict()
                     metadata["fit_rows"] = len(y)
                     metadata["fit_frauds"] = int((y==1).sum())
                     classifier = LogisticRegression(C=1. if track=="matched30" else np.inf,
