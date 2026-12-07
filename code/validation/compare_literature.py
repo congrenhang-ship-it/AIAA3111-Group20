@@ -100,6 +100,48 @@ def protocol():
     }
 
 
+def summarize():
+    """Publish all fixed conditions, including failures; seed ranges are not CIs."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    all_rows=[]
+    for phase,filename in [("validation","literature_development.json"),
+                           ("retrospective_test","literature_test_extension.json")]:
+        data=json.loads((ROOT/"results/tables"/filename).read_text())
+        for row in data["results"]:
+            if row["status"]!="ok":
+                all_rows.append({"phase":phase,**{k:row[k] for k in ["track","family","seed","status"]}})
+                continue
+            for b in row["metrics"]["budgets"]:
+                all_rows.append({"phase":phase,**{k:row[k] for k in ["track","family","seed","status"]},
+                                 "AP":row["metrics"]["AP"],**b})
+    frame=pd.DataFrame(all_rows)
+    frame.to_csv(ROOT/"results/tables/literature_comparison.csv",index=False)
+    figure,axes=plt.subplots(2,2,figsize=(12,8),layout="constrained")
+    labels={"project_lr":"Original LR","project_weighted_lr":"Weighted LR",
+            "project_rf":"Random forest","unpenalized_lr":"Unpenalized LR",
+            "smote_lr":"SMOTE + LR"}
+    for i,track in enumerate(["matched30","paper29"]):
+        selected=frame[(frame.phase=="retrospective_test") & (frame.track==track) &
+                       (frame.status=="ok") & (frame.review_fraction==.01)]
+        order=[x for x in labels if x in set(selected.family)]
+        for j,metric in enumerate(["AP","TP"]):
+            groups=[selected[selected.family==name][metric] for name in order]
+            means=np.array([g.mean() for g in groups]);low=np.array([g.min() for g in groups]);high=np.array([g.max() for g in groups])
+            ax=axes[i,j]
+            ax.bar(range(len(order)),means,color="#236b8e")
+            ax.errorbar(range(len(order)),means,yerr=np.array([means-low,high-means]),fmt="none",ecolor="black",capsize=5)
+            ax.set_xticks(range(len(order)),[labels[n] for n in order],rotation=15,ha="right")
+            ax.set_title(("Matched 30 features" if i==0 else "Paper-like 29 features")+" — "+metric)
+            ax.set_ylabel("AP" if metric=="AP" else "Frauds in 568 reviews")
+            ax.set_ylim(0,1 if metric=="AP" else 74)
+            for k,m in enumerate(means):ax.text(k,m+(.012 if metric=="AP" else 1),f"{m:.4f}" if metric=="AP" else f"{m:g}",ha="center",fontsize=9)
+    figure.suptitle("ULB retrospective literature-method comparison\nBars: mean; whiskers: three-seed range where applicable (not confidence intervals).\nAuthor robROSE failed on all six configurations; no scores imputed.",fontsize=12)
+    figure.savefig(ROOT/"results/figures/literature_comparison.png",dpi=180)
+    plt.close(figure)
+
+
 def run(args):
     raw_hash = data_sha256(args.data)
     if raw_hash != ULB_SHA256:
@@ -246,6 +288,7 @@ def run(args):
                  "development_sha256":file_hash(output/"development.json"),
                  "original_freeze_sha256":original_freeze_hash}
         write(ROOT/"results/tables/literature_test_extension.json",summary)
+        summarize()
     if file_hash(ROOT/"results/tables/group_freeze.json")!=original_freeze_hash:
         raise AssertionError("Original freeze was modified")
     print(json.dumps(summary["selected_families"],indent=2),flush=True)
