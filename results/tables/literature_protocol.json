@@ -1,0 +1,125 @@
+{
+  "paper": "Baesens et al. (2021), robROSE, Statistical Methods & Applications",
+  "doi": "10.1007/s10260-021-00573-7",
+  "author_source": "https://github.com/SebastiaanHoppner/robROSE",
+  "author_commit": "7b72479dae2ceae5f96dc52e3da66e25807d5607",
+  "scope": "method-level reproduction under our chronological protocol, not replication of paper Table 11",
+  "test_previously_observed": true,
+  "tracks": {
+    "matched30": "same 30 inputs and regularized LR as project; isolates oversampling",
+    "paper29": "V1-V28 plus log1p(Amount), training scaling, unpenalized LR"
+  },
+  "declared_adaptations": [
+    "Original random repeated 2-fold CV replaced by shared deduplicated chronological 60/20/20",
+    "Paper says log Amount but handling zeros is unspecified; declare log1p, no test-driven choice",
+    "10x minority size follows paper simulation section 5.1.2; credit experiment does not state a separate rate",
+    "SMOTE implemented by imbalanced-learn; R glm replaced by unpenalized sklearn LR in paper29",
+    "Use common noninterpolated AP instead of presuming identical AUPRC integration",
+    "Seeds 42/43/44 declared here; authors R implementation used unchanged with alpha=.5,const=1,dup_size=9"
+  ],
+  "validation_only_selection": "family mean TP@1%; mean AP; lexical name; seed42 is deployment replicate, not best seed",
+  "budgets": [
+    0.001,
+    0.005,
+    0.01,
+    0.02
+  ],
+  "specifications": [
+    {
+      "track": "matched30",
+      "family": "project_lr",
+      "seed": 42,
+      "name": "matched30_project_lr_seed42"
+    },
+    {
+      "track": "matched30",
+      "family": "project_weighted_lr",
+      "seed": 42,
+      "name": "matched30_project_weighted_lr_seed42"
+    },
+    {
+      "track": "matched30",
+      "family": "project_rf",
+      "seed": 42,
+      "name": "matched30_project_rf_seed42"
+    },
+    {
+      "track": "paper29",
+      "family": "unpenalized_lr",
+      "seed": 42,
+      "name": "paper29_unpenalized_lr_seed42"
+    },
+    {
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 42,
+      "name": "matched30_smote_lr_seed42"
+    },
+    {
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 43,
+      "name": "matched30_smote_lr_seed43"
+    },
+    {
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 44,
+      "name": "matched30_smote_lr_seed44"
+    },
+    {
+      "track": "matched30",
+      "family": "author_robrose_lr",
+      "seed": 42,
+      "name": "matched30_author_robrose_lr_seed42"
+    },
+    {
+      "track": "matched30",
+      "family": "author_robrose_lr",
+      "seed": 43,
+      "name": "matched30_author_robrose_lr_seed43"
+    },
+    {
+      "track": "matched30",
+      "family": "author_robrose_lr",
+      "seed": 44,
+      "name": "matched30_author_robrose_lr_seed44"
+    },
+    {
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 42,
+      "name": "paper29_smote_lr_seed42"
+    },
+    {
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 43,
+      "name": "paper29_smote_lr_seed43"
+    },
+    {
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 44,
+      "name": "paper29_smote_lr_seed44"
+    },
+    {
+      "track": "paper29",
+      "family": "author_robrose_lr",
+      "seed": 42,
+      "name": "paper29_author_robrose_lr_seed42"
+    },
+    {
+      "track": "paper29",
+      "family": "author_robrose_lr",
+      "seed": 43,
+      "name": "paper29_author_robrose_lr_seed43"
+    },
+    {
+      "track": "paper29",
+      "family": "author_robrose_lr",
+      "seed": 44,
+      "name": "paper29_author_robrose_lr_seed44"
+    }
+  ]
+}
