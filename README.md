@@ -15,6 +15,7 @@ requirements.txt          固定依赖
 code/                     核心算法、数据处理、评价和 main.py 入口
 code/validation/          模块验证脚本、规则复核及分类检查
 code/workflows/           下载、冻结、正式评分、独立复现及打包
+experiments/              独立运行的固定预算审核策略对照
 tests/                   自动检查（分类检查另在 code/validation/test_classification.py）
 data/README.md            数据来源、许可、下载、规模和划分
 results/tables/            冻结配置、必要开发证据及正式结果
@@ -119,6 +120,16 @@ python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --ou
 ```
 
 输入为原 60 天 Handbook 交易文件，也可传入其他位置的同一 CSV。输出为 `data/supplement_rebuilt.json`。可与[已发布的补充实验结果](results/tables/review_supplement.json)核对。
+
+### 固定审核名额下的策略对照
+
+```bash
+python experiments/compare_review_policies.py --output data/review_policy_rebuilt.json
+```
+
+脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序。两项回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)，解释见报告 §4.4 与 §4.7。
+
+附录 D 的 SMOTE 和 robROSE 对照保存在[固定的文献实验版本](https://github.com/congrenhang-ship-it/AIAA3111-Group20/tree/1f1056f463392b37ad7ebecf07e3b9af2c958d2a)。运行方法、R 依赖、作者代码版本和两套输出见[分支说明](https://github.com/congrenhang-ship-it/AIAA3111-Group20/blob/1f1056f463392b37ad7ebecf07e3b9af2c958d2a/report/B_CLASSIFICATION.md)。在独立 checkout 运行，不需要改动 main 的正式冻结。
 
 ## 报告与海报
 
