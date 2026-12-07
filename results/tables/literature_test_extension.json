@@ -1,0 +1,970 @@
+{
+  "phase": "retrospective_test_extension",
+  "fresh_holdout": false,
+  "note": "Original test was examined before this protocol; no new confirmatory claim.",
+  "protocol": {
+    "paper": "Baesens et al. (2021), robROSE, Statistical Methods & Applications",
+    "doi": "10.1007/s10260-021-00573-7",
+    "author_source": "https://github.com/SebastiaanHoppner/robROSE",
+    "author_commit": "7b72479dae2ceae5f96dc52e3da66e25807d5607",
+    "scope": "method-level reproduction under our chronological protocol, not replication of paper Table 11",
+    "test_previously_observed": true,
+    "tracks": {
+      "matched30": "same 30 inputs and regularized LR as project; isolates oversampling",
+      "paper29": "V1-V28 plus log1p(Amount), training scaling, unpenalized LR"
+    },
+    "declared_adaptations": [
+      "Original random repeated 2-fold CV replaced by shared deduplicated chronological 60/20/20",
+      "Paper says log Amount but handling zeros is unspecified; declare log1p, no test-driven choice",
+      "10x minority size follows paper simulation section 5.1.2; credit experiment does not state a separate rate",
+      "SMOTE implemented by imbalanced-learn; R glm replaced by unpenalized sklearn LR in paper29",
+      "Use common noninterpolated AP instead of presuming identical AUPRC integration",
+      "Seeds 42/43/44 declared here; authors R implementation used unchanged with alpha=.5,const=1,dup_size=9"
+    ],
+    "validation_only_selection": "family mean TP@1%; mean AP; lexical name; seed42 is deployment replicate, not best seed",
+    "budgets": [
+      0.001,
+      0.005,
+      0.01,
+      0.02
+    ],
+    "specifications": [
+      {
+        "track": "matched30",
+        "family": "project_lr",
+        "seed": 42,
+        "name": "matched30_project_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "project_weighted_lr",
+        "seed": 42,
+        "name": "matched30_project_weighted_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "project_rf",
+        "seed": 42,
+        "name": "matched30_project_rf_seed42"
+      },
+      {
+        "track": "paper29",
+        "family": "unpenalized_lr",
+        "seed": 42,
+        "name": "paper29_unpenalized_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "smote_lr",
+        "seed": 42,
+        "name": "matched30_smote_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "smote_lr",
+        "seed": 43,
+        "name": "matched30_smote_lr_seed43"
+      },
+      {
+        "track": "matched30",
+        "family": "smote_lr",
+        "seed": 44,
+        "name": "matched30_smote_lr_seed44"
+      },
+      {
+        "track": "matched30",
+        "family": "author_robrose_lr",
+        "seed": 42,
+        "name": "matched30_author_robrose_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "author_robrose_lr",
+        "seed": 43,
+        "name": "matched30_author_robrose_lr_seed43"
+      },
+      {
+        "track": "matched30",
+        "family": "author_robrose_lr",
+        "seed": 44,
+        "name": "matched30_author_robrose_lr_seed44"
+      },
+      {
+        "track": "paper29",
+        "family": "smote_lr",
+        "seed": 42,
+        "name": "paper29_smote_lr_seed42"
+      },
+      {
+        "track": "paper29",
+        "family": "smote_lr",
+        "seed": 43,
+        "name": "paper29_smote_lr_seed43"
+      },
+      {
+        "track": "paper29",
+        "family": "smote_lr",
+        "seed": 44,
+        "name": "paper29_smote_lr_seed44"
+      },
+      {
+        "track": "paper29",
+        "family": "author_robrose_lr",
+        "seed": 42,
+        "name": "paper29_author_robrose_lr_seed42"
+      },
+      {
+        "track": "paper29",
+        "family": "author_robrose_lr",
+        "seed": 43,
+        "name": "paper29_author_robrose_lr_seed43"
+      },
+      {
+        "track": "paper29",
+        "family": "author_robrose_lr",
+        "seed": 44,
+        "name": "paper29_author_robrose_lr_seed44"
+      }
+    ]
+  },
+  "selected_families": {
+    "matched30": {
+      "family": "project_weighted_lr",
+      "mean_TP": 49.0,
+      "mean_AP": 0.7726808523329118
+    },
+    "paper29": {
+      "family": "smote_lr",
+      "mean_TP": 48.0,
+      "mean_AP": 0.696776490395803
+    }
+  },
+  "partitions": {
+    "train": {
+      "rows": 170235,
+      "frauds": 342,
+      "time_min": 0.0,
+      "time_max": 120392.0,
+      "row_ids_sha256": "1f69bf9bb0e7e5439a0896426eae142926d5e77b7d759a4e64bfa39c0a946333"
+    },
+    "validation": {
+      "rows": 56745,
+      "frauds": 57,
+      "time_min": 120393.0,
+      "time_max": 145233.0,
+      "row_ids_sha256": "2b3d3d2dd89b8a07a411d51d5d2afdf04b44922551bb7e6aad90aaef7a876de1"
+    },
+    "test": {
+      "rows": 56746,
+      "frauds": 74,
+      "time_min": 145234.0,
+      "time_max": 172792.0,
+      "row_ids_sha256": "4909103f5579d282c4faa1ca32c3c57fdf328e5d2ade9533a297d3e0254ca5c9"
+    }
+  },
+  "provenance": {
+    "python": "3.12.14",
+    "data_sha256": "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89",
+    "source_commit": "c5339442e7db4997af1c4c58f06522b35addc4a2",
+    "runner_sha256": "8df094e3d7ec6132d68aea512a004881ec00662c36a75110504b700b6ee2b68c",
+    "author_source_sha256": "bb6d9e411703742c750af3cecc3a865069fa4a4a92e99d138116dedac19fef68",
+    "versions": {
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "imbalanced-learn": "0.14.2"
+    },
+    "command": [
+      "C:\\Users\\26793\\Documents\\ChatGPT\\DATA MINING\\work\\AIAA3111-Group20\\.venv-d-common\\Scripts\\python.exe",
+      "code/validation/compare_literature.py",
+      "--phase",
+      "test"
+    ]
+  },
+  "results": [
+    {
+      "name": "matched30_project_lr_seed42",
+      "track": "matched30",
+      "family": "project_lr",
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.6908915942918845,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 43,
+            "FP": 14,
+            "FN": 31,
+            "TN": 56658,
+            "precision_at_k": 0.7543859649122807,
+            "recall_at_k": 0.581081081081081,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 61,
+            "FP": 223,
+            "FN": 13,
+            "TN": 56449,
+            "precision_at_k": 0.2147887323943662,
+            "recall_at_k": 0.8243243243243243,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 64,
+            "FP": 504,
+            "FN": 10,
+            "TN": 56168,
+            "precision_at_k": 0.11267605633802817,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "matched30_project_weighted_lr_seed42",
+      "track": "matched30",
+      "family": "project_weighted_lr",
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7474592161114845,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 50,
+            "FP": 7,
+            "FN": 24,
+            "TN": 56665,
+            "precision_at_k": 0.8771929824561403,
+            "recall_at_k": 0.6756756756756757,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 63,
+            "FP": 221,
+            "FN": 11,
+            "TN": 56451,
+            "precision_at_k": 0.22183098591549297,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 64,
+            "FP": 504,
+            "FN": 10,
+            "TN": 56168,
+            "precision_at_k": 0.11267605633802817,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 65,
+            "FP": 1070,
+            "FN": 9,
+            "TN": 55602,
+            "precision_at_k": 0.05726872246696035,
+            "recall_at_k": 0.8783783783783784,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "matched30_project_rf_seed42",
+      "track": "matched30",
+      "family": "project_rf",
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7840486468845401,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 54,
+            "FP": 3,
+            "FN": 20,
+            "TN": 56669,
+            "precision_at_k": 0.9473684210526315,
+            "recall_at_k": 0.7297297297297297,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 61,
+            "FP": 223,
+            "FN": 13,
+            "TN": 56449,
+            "precision_at_k": 0.2147887323943662,
+            "recall_at_k": 0.8243243243243243,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 64,
+            "FP": 504,
+            "FN": 10,
+            "TN": 56168,
+            "precision_at_k": 0.11267605633802817,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "paper29_unpenalized_lr_seed42",
+      "track": "paper29",
+      "family": "unpenalized_lr",
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.6962656738606582,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 41,
+            "FP": 16,
+            "FN": 33,
+            "TN": 56656,
+            "precision_at_k": 0.7192982456140351,
+            "recall_at_k": 0.5540540540540541,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 62,
+            "FP": 222,
+            "FN": 12,
+            "TN": 56450,
+            "precision_at_k": 0.21830985915492956,
+            "recall_at_k": 0.8378378378378378,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 63,
+            "FP": 505,
+            "FN": 11,
+            "TN": 56167,
+            "precision_at_k": 0.11091549295774648,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "matched30_smote_lr_seed42",
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7241079558932992,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 44,
+            "FP": 13,
+            "FN": 30,
+            "TN": 56659,
+            "precision_at_k": 0.7719298245614035,
+            "recall_at_k": 0.5945945945945946,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 63,
+            "FP": 221,
+            "FN": 11,
+            "TN": 56451,
+            "precision_at_k": 0.22183098591549297,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 63,
+            "FP": 505,
+            "FN": 11,
+            "TN": 56167,
+            "precision_at_k": 0.11091549295774648,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "matched30_smote_lr_seed43",
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7282176750608292,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 44,
+            "FP": 13,
+            "FN": 30,
+            "TN": 56659,
+            "precision_at_k": 0.7719298245614035,
+            "recall_at_k": 0.5945945945945946,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 62,
+            "FP": 222,
+            "FN": 12,
+            "TN": 56450,
+            "precision_at_k": 0.21830985915492956,
+            "recall_at_k": 0.8378378378378378,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 63,
+            "FP": 505,
+            "FN": 11,
+            "TN": 56167,
+            "precision_at_k": 0.11091549295774648,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "matched30_smote_lr_seed44",
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7395048479532375,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 44,
+            "FP": 13,
+            "FN": 30,
+            "TN": 56659,
+            "precision_at_k": 0.7719298245614035,
+            "recall_at_k": 0.5945945945945946,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 62,
+            "FP": 222,
+            "FN": 12,
+            "TN": 56450,
+            "precision_at_k": 0.21830985915492956,
+            "recall_at_k": 0.8378378378378378,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 63,
+            "FP": 505,
+            "FN": 11,
+            "TN": 56167,
+            "precision_at_k": 0.11091549295774648,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "matched30_author_robrose_lr_seed42",
+      "track": "matched30",
+      "family": "author_robrose_lr",
+      "seed": 42,
+      "status": "not_evaluated_training_failed"
+    },
+    {
+      "name": "matched30_author_robrose_lr_seed43",
+      "track": "matched30",
+      "family": "author_robrose_lr",
+      "seed": 43,
+      "status": "not_evaluated_training_failed"
+    },
+    {
+      "name": "matched30_author_robrose_lr_seed44",
+      "track": "matched30",
+      "family": "author_robrose_lr",
+      "seed": 44,
+      "status": "not_evaluated_training_failed"
+    },
+    {
+      "name": "paper29_smote_lr_seed42",
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 42,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7307728433010015,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 44,
+            "FP": 13,
+            "FN": 30,
+            "TN": 56659,
+            "precision_at_k": 0.7719298245614035,
+            "recall_at_k": 0.5945945945945946,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 62,
+            "FP": 222,
+            "FN": 12,
+            "TN": 56450,
+            "precision_at_k": 0.21830985915492956,
+            "recall_at_k": 0.8378378378378378,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 63,
+            "FP": 505,
+            "FN": 11,
+            "TN": 56167,
+            "precision_at_k": 0.11091549295774648,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "paper29_smote_lr_seed43",
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 43,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7286501009805183,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 44,
+            "FP": 13,
+            "FN": 30,
+            "TN": 56659,
+            "precision_at_k": 0.7719298245614035,
+            "recall_at_k": 0.5945945945945946,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 62,
+            "FP": 222,
+            "FN": 12,
+            "TN": 56450,
+            "precision_at_k": 0.21830985915492956,
+            "recall_at_k": 0.8378378378378378,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 63,
+            "FP": 505,
+            "FN": 11,
+            "TN": 56167,
+            "precision_at_k": 0.11091549295774648,
+            "recall_at_k": 0.8513513513513513,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "paper29_smote_lr_seed44",
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 44,
+      "status": "ok",
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56746,
+        "n_positive": 74,
+        "prevalence": 0.0013040566735981391,
+        "AP": 0.7407282317616787,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044760864201883,
+            "K": 57,
+            "TP": 44,
+            "FP": 13,
+            "FN": 30,
+            "TN": 56659,
+            "precision_at_k": 0.7719298245614035,
+            "recall_at_k": 0.5945945945945946,
+            "random_expected_TP": 0.07433123039509393,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.0010044760864201883
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004758044619885,
+            "K": 284,
+            "TP": 62,
+            "FP": 222,
+            "FN": 12,
+            "TN": 56450,
+            "precision_at_k": 0.21830985915492956,
+            "recall_at_k": 0.8378378378378378,
+            "random_expected_TP": 0.3703520953018715,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.005004758044619885
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.01000951608923977,
+            "K": 568,
+            "TP": 64,
+            "FP": 504,
+            "FN": 10,
+            "TN": 56168,
+            "precision_at_k": 0.11267605633802817,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 0.740704190603743,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.01000951608923977
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001409790998483,
+            "K": 1135,
+            "TP": 64,
+            "FP": 1071,
+            "FN": 10,
+            "TN": 55601,
+            "precision_at_k": 0.05638766519823789,
+            "recall_at_k": 0.8648648648648649,
+            "random_expected_TP": 1.4801043245338878,
+            "random_expected_precision": 0.0013040566735981391,
+            "random_expected_recall": 0.020001409790998483
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "name": "paper29_author_robrose_lr_seed42",
+      "track": "paper29",
+      "family": "author_robrose_lr",
+      "seed": 42,
+      "status": "not_evaluated_training_failed"
+    },
+    {
+      "name": "paper29_author_robrose_lr_seed43",
+      "track": "paper29",
+      "family": "author_robrose_lr",
+      "seed": 43,
+      "status": "not_evaluated_training_failed"
+    },
+    {
+      "name": "paper29_author_robrose_lr_seed44",
+      "track": "paper29",
+      "family": "author_robrose_lr",
+      "seed": 44,
+      "status": "not_evaluated_training_failed"
+    }
+  ],
+  "development_sha256": "1409a1e432f6279f7a92d6cbe9025a58ff329d497c1390cd1caf19d49e2a6000",
+  "original_freeze_sha256": "6fd209ff772e3b34f9e3acd18cf7d04a0ad3db4a56977eb63da4ccf33c6a7ed6"
+}

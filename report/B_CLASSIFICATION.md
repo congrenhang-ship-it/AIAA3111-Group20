@@ -166,3 +166,156 @@ Cold-start groups are anchored to entities observed in the initial training segm
 原始逻辑回归通过 A 的 `main.py --run-validation`，其 AP 与全部预算指标和独立 B 比较入口逐项一致。原始文件哈希和三段有序 row_id 指纹均与 A 的记录一致。选中模型保存后重新加载的验证风险分数在数值容差内一致，全部审核排序完全一致。
 
 实际使用 Codex 辅助实现、合成检查、真实运行核对与材料整理；成员需核对并按实际使用情况完善 Disclosures。原逐次交接记录保存在 Git 历史中。
+
+## 文献方法补充对照（2026-12-07，事后分析）
+
+本节先保留未修改作者实现的初次实验；后续已解决运行报错，修复方式与完整结果见本节末的“robROSE 数值修复与完成结果”。
+
+本次对照来自 Baesens、Höppner、Ortner、Verdonck 的
+*robROSE: a robust approach for dealing with imbalanced data in fraud detection*，
+Statistical Methods & Applications 30, 841–861 (2021)，
+[DOI](https://doi.org/10.1007/s10260-021-00573-7)。直接调用
+[作者仓库](https://github.com/SebastiaanHoppner/robROSE) 的未修改 R 函数，
+固定提交 `7b72479dae2ceae5f96dc52e3da66e25807d5607`；未把 Python 近似实现称为原版 robROSE。
+
+**边界：**原测试集早已查看，本次属于 retrospective supplementary comparison，
+不构成新独立确认性测试，也不修改原 G2、正式报告/PDF 或已发布测试结果。
+开发协议先在 `466bf5b` 提交，开发结果及选择先冻结，再加载保存模型评分测试。
+这次没有执行预算优化实验。
+
+### 比较设计
+
+- 与原项目完全相同的 CSV SHA-256、去重和时间 60/20/20 划分，有序行号指纹一致。
+- matched30：30 个原输入，训练 StandardScaler、相同正则化 LR，比较普通、类别权重、SMOTE、作者 robROSE；保留 RF 作为参考。
+- paper29：V1–V28 与 log1p(Amount)，训练标准化、无惩罚 LR，比较不采样、SMOTE、作者 robROSE。
+- 三个预先指定采样种子 42/43/44 全部保留。SMOTE k=5，最终欺诈样本数为原训练欺诈数的 10 倍；作者 robROSE 使用 alpha=.5、const=1、dup_size=9，保留全部原始训练记录。
+- 10 倍来源于论文 §5.1.2 的模拟实验；信用卡子实验没有单独明确采样率，因此这是公开声明的复现设置，而非已确认的原 Table 11 参数。
+- 论文未说明 Amount=0 的对数处理，本次明确用 log1p；原随机重复两折 CV 改为本项目时间留出，R glm 换为无惩罚 sklearn LR，SMOTE 使用 imbalanced-learn。这些差异必须随表保留。
+- 公共评价统一使用非插值 AP 和四档预算，并保持自然验证/测试分布。三种子范围不是置信区间。
+
+### 实际结果
+
+下表 AP 为均值，括号为三种子最小–最大；单次基线不产生伪造的种子范围。
+主预算验证/测试均为 K=568，但欺诈总数分别为 57/74。
+
+| 特征设置 | 方法 | 验证 AP | 验证 TP | 回溯测试 AP | 回溯测试 TP |
+|---|---|---:|---:|---:|---:|
+| matched30 | 普通 LR | 0.6424 | 48 | 0.6909 | 64 |
+| matched30 | 带权 LR | 0.7727 | 49 | 0.7475 | 64 |
+| matched30 | 随机森林 | 0.7570 | 47 | 0.7840 | 64 |
+| matched30 | SMOTE＋LR | 0.7019 (0.6992–0.7071) | 48–48 | 0.7306 (0.7241–0.7395) | 63–63 |
+| paper29 | 无惩罚 LR | 0.6167 | 48 | 0.6963 | 63 |
+| paper29 | SMOTE＋无惩罚 LR | 0.6968 (0.6948–0.7007) | 48–48 | 0.7334 (0.7286–0.7407) | 63–64 |
+| 两组 | 作者 robROSE＋LR | 未成功 | N/A | 未评分 | N/A |
+
+matched30 的 SMOTE 相对普通 LR 提高整体 AP，但在本次固定 1% 测试容量下少检出一笔；
+相对带权 LR 没有改善。按开发期“家族平均 TP@1%，再平均 AP，再名称”的规则，
+matched30 仍选带权 LR。paper29 选 SMOTE 家族，部署复本预设为 seed42，未挑最佳种子。
+随机森林 AP 与原发布值 0.7845347 存在此前已记录的平台差异，本机为 0.7840486，主预算 TP 一致。
+
+论文原 Table 11 的普通 Logit/SMOTE/robROSE 平均 AUPRC 为 0.7553/0.7622/0.7621。
+这三项只作原文背景，不与本次时间留出 AP 合并排名，不宣称重现了这些具体分数。
+
+### 作者实现的失败记录
+
+在当前 R 4.6.2、robustbase 0.99-7、MASS 7.3-66 环境中，两个特征设置、三个种子
+均在 MCD 稳健协方差步骤出现奇异警告，作者函数随后因 covest$mah 为 NULL 而退出。
+六次失败逐项保存在开发 JSON，测试表明确标记未评分，不填零分或估算成绩。
+小型人工数据的同一作者函数可运行并生成预期数量合成样本，因此不能把真实数据失败归因于“R 没安装”。
+也不能据此断言 robROSE 算法普遍无效：划分、少数类几何结构和包版本可能相关，尚未隔离原因。
+本轮没有加抖动、删维、换稳健估计器或改种子来绕过失败。
+
+### 复现及证据
+
+新入口是 code/validation/compare_literature.py 与 reproduce_robrose.R，核心模型文件未改。
+作者源代码和完整 R/Python 模型、预测保存在被忽略的 data/，不随 Git 发布。
+需另备 R 4.6.2，将 MASS、robustbase 及其依赖安装到 data/r_library；从作者仓库签出上述固定提交到 data/literature_source/robROSE。
+
+```bash
+python -m unittest discover -s tests -p test_literature_comparison.py -v
+python code/validation/compare_literature.py --phase development
+# 记录并冻结 development.json；随后仅加载已保存模型
+python code/validation/compare_literature.py --phase test
+```
+
+Windows 本机 Rscript 位于 data/r_runtime/bin/Rscript.exe；其他位置用 --rscript 指定。
+data/creditcard.csv 沿用 README 的下载入口。首次运行输出目录必须不存在；--output 可换新私有路径。
+--resume 仅用于同协议中断运行，会核对缓存的完整验证分数和行序；本轮首次因作者错误停止后
+复用了已成功的基线模型，其原耗时留空而不虚报为零。
+
+公共证据：results/tables/literature_protocol.json、literature_development.json、
+literature_test_extension.json、literature_comparison.csv，及 results/figures/literature_comparison.png。
+JSON 含实际命令、环境、源代码哈希、模型哈希及数据指纹；新图已目视检查。
+新增三项检查通过，覆盖特征边界、固定变换器不在留出集重新 fit、正类概率列与预设种子。
+最后还按原始保存分数独立重算 AP 和各预算 TP/FP，并检查原正式冻结及结果未被修改。
+
+Codex 辅助来源核对、环境准备、桥接与比较脚本、检查、真实运行及结果整理；应按实际使用更新最终披露。
+
+### robROSE 数值修复与完成结果
+
+**运行问题已解决，六个配置全部完成。**这是带公开数值适配的 robROSE，
+不应写成“未修改作者版本成功复现”，也不代表重现论文原 Table 11 的成绩。
+前述原版失败 JSON、CSV 和图保留，修复结果另存为 `literature_mcd_repaired_*`。
+
+报错有两层原因：默认 Fast MCD 搜索在训练少数类上返回 `on.hyperplane`、
+NaN 协方差/中心和 NULL 距离；作者函数随后直接执行 `names(covest$mah) <- ind.mino`，
+没有防护，因而退出。训练少数类中心化矩阵的数值秩分别为 30/29，
+整体条件数约 86.85/83.96，不能将此直接解释为整个训练数据缺维。
+这里确认了当前环境和训练切片上的数值失败；尚不能据此定位为某个包版本的独立缺陷。
+仅增加 NULL 判断或把距离补成零会改变异常点识别，不能算有效修复。
+
+`robrose_mcd_adapter.R` 在单独函数环境中接管作者函数的 `covMcd` 调用，
+不改作者源文件或 robustbase 命名空间。先保留原 Fast MCD；当其报错，或距离、
+中心、协方差不完整/非有限/非正定时，才回退到
+`robustbase::covMcd(nsamp="deterministic", alpha=.5)`。
+该选项是 [robustbase 文档](https://cran.r-project.org/web/packages/robustbase/refman/robustbase.html#covMcd)
+提供的确定性 MCD 求解方法，但搜索方式与原随机初始化不同，因此必须显式标注适配。
+若确定性结果仍无效则停止，不输出合成样本。
+
+修复不加噪声到原记录、不删除维度、不加协方差岭、不调整 alpha/采样倍率，
+也不搜索种子或按测试成绩选择修复。失败的随机搜索不消耗后续生成合成样本的随机数状态。
+三种子及全部其他比较设置沿用初始协议；修复协议与代码先在 `cb6527a` 提交，
+开发结果和选择在 `f4a7608` 冻结，然后只加载保存模型做回溯测试。
+
+六个条件均触发了回退。每次训练原有 342 笔欺诈，生成 3,078 笔合成欺诈，
+最终 173,313 条训练记录中有 3,420 笔欺诈。
+matched30/paper29 分别标记 158/162 笔原少数类为不适合充当合成中心；
+**这些原始记录仍全部保留在分类器训练中**，没有因此删除真实欺诈。
+确定性协方差最小特征值约为 6.09e-9/1.06e-7，均为正，且距离、中心、输出均为有限值。
+
+AP 为三种子均值（括号为最小–最大），TP 为同一审核容量 K=568 下的范围：
+
+| 特征设置 | 方法 | 验证 AP | 验证 TP | 回溯测试 AP | 回溯测试 TP |
+|---|---|---:|---:|---:|---:|
+| matched30 | 带权 LR，原单次基线 | 0.7727 | 49 | 0.7475 | 64 |
+| matched30 | SMOTE＋LR | 0.7019 (0.6992–0.7071) | 48–48 | 0.7306 (0.7241–0.7395) | 63–63 |
+| matched30 | robROSE＋LR，MCD 回退修复 | 0.3873 (0.3722–0.4056) | 37–42 | 0.5679 (0.5593–0.5821) | 55–55 |
+| paper29 | SMOTE＋无惩罚 LR | 0.6968 (0.6948–0.7007) | 48–48 | 0.7334 (0.7286–0.7407) | 63–64 |
+| paper29 | robROSE＋无惩罚 LR，MCD 回退修复 | 0.4037 (0.3892–0.4137) | 41–43 | 0.5806 (0.5721–0.5887) | 54–57 |
+
+按原定验证选择规则，matched30 仍选带权 LR，paper29 仍选 SMOTE，
+不因回溯测试成绩改选。修复解决了运行问题，但没有带来性能提升。
+结果只适用于本次时间划分、采样倍率和数值适配，不能推断论文方法普遍无效。
+
+修复版运行方式（原版不带 `--mcd-repair`，输出独立）：
+
+```bash
+Rscript --vanilla tests/test_robrose_mcd_adapter.R data/literature_source/robROSE/robROSE/R/robROSE.R
+python -m unittest discover -s tests
+python code/validation/compare_literature.py --phase development --mcd-repair
+# 冻结开发结果后再评分；再次训练需用 --output 指定新的目录。
+python code/validation/compare_literature.py --phase test --mcd-repair
+```
+
+默认私有目录为 `data/literature_mcd_repaired_20261207`。公共文件为
+`results/tables/literature_mcd_repaired_protocol.json`、
+`literature_mcd_repaired_development.json`、`literature_mcd_repaired_test_extension.json`、
+`literature_mcd_repaired_comparison.csv` 与
+`results/figures/literature_mcd_repaired_comparison.png`。
+JSON 的逐配置审计包含是否回退、原警告、MCD 方法、最小特征值、合成行数和环境版本。
+
+验证：102 项 Python 检查通过；R 专项检查覆盖健康输入逐值保持原版结果、
+失败触发与记录、随机数状态恢复、无效回退拒绝。
+还对全部 16 条件的保存分数独立重算验证/回溯测试 AP 和四档预算 TP/FP，
+并核对原先成功的 10 条件预测完全相符（浮点容差 1e-12）。
+原正式冻结、初次文献结果、main 及预算优化逻辑均未修改。

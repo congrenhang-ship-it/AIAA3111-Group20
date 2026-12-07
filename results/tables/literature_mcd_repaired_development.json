@@ -1,0 +1,1551 @@
+{
+  "phase": "development",
+  "protocol": {
+    "paper": "Baesens et al. (2021), robROSE, Statistical Methods & Applications",
+    "doi": "10.1007/s10260-021-00573-7",
+    "author_source": "https://github.com/SebastiaanHoppner/robROSE",
+    "author_commit": "7b72479dae2ceae5f96dc52e3da66e25807d5607",
+    "scope": "method-level reproduction under our chronological protocol, not replication of paper Table 11",
+    "test_previously_observed": true,
+    "tracks": {
+      "matched30": "same 30 inputs and regularized LR as project; isolates oversampling",
+      "paper29": "V1-V28 plus log1p(Amount), training scaling, unpenalized LR"
+    },
+    "declared_adaptations": [
+      "Original random repeated 2-fold CV replaced by shared deduplicated chronological 60/20/20",
+      "Paper says log Amount but handling zeros is unspecified; declare log1p, no test-driven choice",
+      "10x minority size follows paper simulation section 5.1.2; credit experiment does not state a separate rate",
+      "SMOTE implemented by imbalanced-learn; R glm replaced by unpenalized sklearn LR in paper29",
+      "Use common noninterpolated AP instead of presuming identical AUPRC integration",
+      "Seeds 42/43/44 fixed; author function with scoped covMcd adapter; alpha=.5,const=1,dup_size=9 unchanged"
+    ],
+    "validation_only_selection": "family mean TP@1%; mean AP; lexical name; seed42 is deployment replicate, not best seed",
+    "budgets": [
+      0.001,
+      0.005,
+      0.01,
+      0.02
+    ],
+    "specifications": [
+      {
+        "track": "matched30",
+        "family": "project_lr",
+        "seed": 42,
+        "name": "matched30_project_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "project_weighted_lr",
+        "seed": 42,
+        "name": "matched30_project_weighted_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "project_rf",
+        "seed": 42,
+        "name": "matched30_project_rf_seed42"
+      },
+      {
+        "track": "paper29",
+        "family": "unpenalized_lr",
+        "seed": 42,
+        "name": "paper29_unpenalized_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "smote_lr",
+        "seed": 42,
+        "name": "matched30_smote_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "smote_lr",
+        "seed": 43,
+        "name": "matched30_smote_lr_seed43"
+      },
+      {
+        "track": "matched30",
+        "family": "smote_lr",
+        "seed": 44,
+        "name": "matched30_smote_lr_seed44"
+      },
+      {
+        "track": "matched30",
+        "family": "robrose_detmcd_lr",
+        "seed": 42,
+        "name": "matched30_robrose_detmcd_lr_seed42"
+      },
+      {
+        "track": "matched30",
+        "family": "robrose_detmcd_lr",
+        "seed": 43,
+        "name": "matched30_robrose_detmcd_lr_seed43"
+      },
+      {
+        "track": "matched30",
+        "family": "robrose_detmcd_lr",
+        "seed": 44,
+        "name": "matched30_robrose_detmcd_lr_seed44"
+      },
+      {
+        "track": "paper29",
+        "family": "smote_lr",
+        "seed": 42,
+        "name": "paper29_smote_lr_seed42"
+      },
+      {
+        "track": "paper29",
+        "family": "smote_lr",
+        "seed": 43,
+        "name": "paper29_smote_lr_seed43"
+      },
+      {
+        "track": "paper29",
+        "family": "smote_lr",
+        "seed": 44,
+        "name": "paper29_smote_lr_seed44"
+      },
+      {
+        "track": "paper29",
+        "family": "robrose_detmcd_lr",
+        "seed": 42,
+        "name": "paper29_robrose_detmcd_lr_seed42"
+      },
+      {
+        "track": "paper29",
+        "family": "robrose_detmcd_lr",
+        "seed": 43,
+        "name": "paper29_robrose_detmcd_lr_seed43"
+      },
+      {
+        "track": "paper29",
+        "family": "robrose_detmcd_lr",
+        "seed": 44,
+        "name": "paper29_robrose_detmcd_lr_seed44"
+      }
+    ],
+    "mcd_repair": {
+      "label": "robROSE with deterministic-MCD fallback; adapted method, not unmodified author run",
+      "trigger": "Fast MCD errors or invalid/nonfinite distances, center, or non-positive-definite covariance",
+      "fallback": "robustbase::covMcd(nsamp='deterministic'), same alpha=.5; reset sampling RNG to pre-Fast-MCD state",
+      "no_changes": "No jitter, feature removal, alpha search, covariance ridge, seed selection, or test-based repair tuning",
+      "diagnosis": "Full minority matrix has rank 30/29; Fast MCD returned on.hyperplane count=0 and NaN estimates",
+      "reference": "https://cran.r-project.org/web/packages/robustbase/refman/robustbase.html#covMcd"
+    }
+  },
+  "partitions": {
+    "train": {
+      "rows": 170235,
+      "frauds": 342,
+      "time_min": 0.0,
+      "time_max": 120392.0,
+      "row_ids_sha256": "1f69bf9bb0e7e5439a0896426eae142926d5e77b7d759a4e64bfa39c0a946333"
+    },
+    "validation": {
+      "rows": 56745,
+      "frauds": 57,
+      "time_min": 120393.0,
+      "time_max": 145233.0,
+      "row_ids_sha256": "2b3d3d2dd89b8a07a411d51d5d2afdf04b44922551bb7e6aad90aaef7a876de1"
+    },
+    "test": {
+      "rows": 56746,
+      "frauds": 74,
+      "time_min": 145234.0,
+      "time_max": 172792.0,
+      "row_ids_sha256": "4909103f5579d282c4faa1ca32c3c57fdf328e5d2ade9533a297d3e0254ca5c9"
+    }
+  },
+  "provenance": {
+    "python": "3.12.14",
+    "data_sha256": "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89",
+    "source_commit": "cb6527a79743ea2105769e65553d1d1767d75484",
+    "runner_sha256": "0f2cf4aca456dc8866768df27b030fae6f2d956414129bb82ffb41e52b5a5ea0",
+    "bridge_sha256": "51a46916e66e0813476231e7448056217ca5395cc586afb51fd95190f3298065",
+    "adapter_sha256": "4b70c2e599ef4a80d57e2dcfe80e406b7f524278a533dbd2fbb85e93dcd0d959",
+    "author_source_sha256": "bb6d9e411703742c750af3cecc3a865069fa4a4a92e99d138116dedac19fef68",
+    "versions": {
+      "numpy": "2.5.4",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "imbalanced-learn": "0.14.2"
+    },
+    "command": [
+      "C:\\Users\\26793\\Documents\\ChatGPT\\DATA MINING\\work\\AIAA3111-Group20\\.venv-d-common\\Scripts\\python.exe",
+      "code/validation/compare_literature.py",
+      "--phase",
+      "development",
+      "--mcd-repair"
+    ]
+  },
+  "results": [
+    {
+      "track": "matched30",
+      "family": "project_lr",
+      "seed": 42,
+      "name": "matched30_project_lr_seed42",
+      "status": "ok",
+      "model_sha256": "6c7d42bb77fe4e5b72b0f015a104362a023940d108d6359141bbc52e4a5b4889",
+      "fit_seconds": 0.32101690000126837,
+      "sampling": {},
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.6424292493857157,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 37,
+            "FP": 20,
+            "FN": 20,
+            "TN": 56668,
+            "precision_at_k": 0.6491228070175439,
+            "recall_at_k": 0.6491228070175439,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 46,
+            "FP": 238,
+            "FN": 11,
+            "TN": 56450,
+            "precision_at_k": 0.1619718309859155,
+            "recall_at_k": 0.8070175438596491,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "project_weighted_lr",
+      "seed": 42,
+      "name": "matched30_project_weighted_lr_seed42",
+      "status": "ok",
+      "model_sha256": "a08b3ceda34b470f664c7777fac4a86367aa3b556bca326f3cf00977e03ab0c3",
+      "fit_seconds": 0.44555229999969015,
+      "sampling": {},
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.7726808523329118,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 42,
+            "FP": 15,
+            "FN": 15,
+            "TN": 56673,
+            "precision_at_k": 0.7368421052631579,
+            "recall_at_k": 0.7368421052631579,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 48,
+            "FP": 236,
+            "FN": 9,
+            "TN": 56452,
+            "precision_at_k": 0.16901408450704225,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 49,
+            "FP": 519,
+            "FN": 8,
+            "TN": 56169,
+            "precision_at_k": 0.08626760563380281,
+            "recall_at_k": 0.8596491228070176,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 49,
+            "FP": 1086,
+            "FN": 8,
+            "TN": 55602,
+            "precision_at_k": 0.04317180616740088,
+            "recall_at_k": 0.8596491228070176,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "project_rf",
+      "seed": 42,
+      "name": "matched30_project_rf_seed42",
+      "status": "ok",
+      "model_sha256": "0f3e257fcd4e90534ca0adb123ecf80d467492063cbc0d90dc71f6aa169c4594",
+      "fit_seconds": 60.910930900001404,
+      "sampling": {},
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.757047898737923,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 43,
+            "FP": 14,
+            "FN": 14,
+            "TN": 56674,
+            "precision_at_k": 0.7543859649122807,
+            "recall_at_k": 0.7543859649122807,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 46,
+            "FP": 238,
+            "FN": 11,
+            "TN": 56450,
+            "precision_at_k": 0.1619718309859155,
+            "recall_at_k": 0.8070175438596491,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 47,
+            "FP": 521,
+            "FN": 10,
+            "TN": 56167,
+            "precision_at_k": 0.08274647887323944,
+            "recall_at_k": 0.8245614035087719,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "unpenalized_lr",
+      "seed": 42,
+      "name": "paper29_unpenalized_lr_seed42",
+      "status": "ok",
+      "model_sha256": "d4547842cb5a15b5b7fa824c88db8aa070297078a569c2ac54b4549cf5e6e7d8",
+      "fit_seconds": 0.6413557999985642,
+      "sampling": {
+        "fit_rows": 170235,
+        "fit_frauds": 342
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.6167045142935114,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 37,
+            "FP": 20,
+            "FN": 20,
+            "TN": 56668,
+            "precision_at_k": 0.6491228070175439,
+            "recall_at_k": 0.6491228070175439,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 47,
+            "FP": 237,
+            "FN": 10,
+            "TN": 56451,
+            "precision_at_k": 0.16549295774647887,
+            "recall_at_k": 0.8245614035087719,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 42,
+      "name": "matched30_smote_lr_seed42",
+      "status": "ok",
+      "model_sha256": "0bd7b51bf073a090497fd66ed74455011e388e707d3000b134afc05031aa954c",
+      "fit_seconds": 0.24655300000085845,
+      "sampling": {
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.6994869244814543,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 41,
+            "FP": 16,
+            "FN": 16,
+            "TN": 56672,
+            "precision_at_k": 0.7192982456140351,
+            "recall_at_k": 0.7192982456140351,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 47,
+            "FP": 237,
+            "FN": 10,
+            "TN": 56451,
+            "precision_at_k": 0.16549295774647887,
+            "recall_at_k": 0.8245614035087719,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 43,
+      "name": "matched30_smote_lr_seed43",
+      "status": "ok",
+      "model_sha256": "c59d6cc20c305a7a7d7f957d92c0945cd972391bbb4f731bfc712ba1ecb8bb76",
+      "fit_seconds": 0.21609589999934542,
+      "sampling": {
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.6991723397887358,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 41,
+            "FP": 16,
+            "FN": 16,
+            "TN": 56672,
+            "precision_at_k": 0.7192982456140351,
+            "recall_at_k": 0.7192982456140351,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 47,
+            "FP": 237,
+            "FN": 10,
+            "TN": 56451,
+            "precision_at_k": 0.16549295774647887,
+            "recall_at_k": 0.8245614035087719,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "smote_lr",
+      "seed": 44,
+      "name": "matched30_smote_lr_seed44",
+      "status": "ok",
+      "model_sha256": "eb734a1634298f3fff3467b08fbe0c21064aab6871dee5d2bdd8ce5e42bca5a9",
+      "fit_seconds": 0.22439179999855696,
+      "sampling": {
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.707076954067297,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 41,
+            "FP": 16,
+            "FN": 16,
+            "TN": 56672,
+            "precision_at_k": 0.7192982456140351,
+            "recall_at_k": 0.7192982456140351,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 46,
+            "FP": 238,
+            "FN": 11,
+            "TN": 56450,
+            "precision_at_k": 0.1619718309859155,
+            "recall_at_k": 0.8070175438596491,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "robrose_detmcd_lr",
+      "seed": 42,
+      "name": "matched30_robrose_detmcd_lr_seed42",
+      "status": "ok",
+      "model_sha256": "2ebd7601b90949b2e447f6f17364932fea71051ccdb4a83d2ffd932a70422507",
+      "fit_seconds": 9.085431999999855,
+      "sampling": {
+        "R": "R version 4.6.2 (2026-10-29 ucrt)",
+        "robustbase": "0.99.7",
+        "MASS": "7.3.66",
+        "original_minority": 342,
+        "original_minority_outliers": 158,
+        "synthetic_rows": 3078,
+        "mcd_mode": "deterministic-fallback",
+        "fallback_used": true,
+        "mcd_method": "Deterministic MCD(alpha=0.5 ==> h=186)",
+        "mcd_h": 186,
+        "cov_min_eigenvalue": 6.0888595728133e-09,
+        "fast_singularity": "on.hyperplane",
+        "fast_warnings": "The covariance matrix has become singular during\r\nthe iterations of the MCD algorithm.\r\nThere are 0 observations (in the entire dataset of 342 obs.) lying on\r\nthe hyperplane with equation a_1*(x_i1 - m_1) + ... + a_p*(x_ip - m_p)\r\n= 0 with (m_1, ..., m_p) the mean of these observations and\r\ncoefficients a_i from the vector a <- c(0, 0.0779715, -0.2936392,\r\n0.0129622, -0.3505284, -0.2400326, 0.0207097, -0.1834977, -0.0050133,\r\n-0.4437687, 0.3191694, -0.077231, -0.1449443, 0.1083467, -0.0639078,\r\n-0.0605685, -0.4045952, 0.0967434, 0.3357505, -0.1849869, -0.0908368,\r\n-0.0820539, -0.1084023, 0.0135415, -0.0093119, -0.012709, -0.0212557,\r\n0.0043403, 0.0006007, -0.0030465 )",
+        "fast_error": "",
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.3721842325792117,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 26,
+            "FP": 31,
+            "FN": 31,
+            "TN": 56657,
+            "precision_at_k": 0.45614035087719296,
+            "recall_at_k": 0.45614035087719296,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 35,
+            "FP": 249,
+            "FN": 22,
+            "TN": 56439,
+            "precision_at_k": 0.12323943661971831,
+            "recall_at_k": 0.6140350877192983,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 37,
+            "FP": 531,
+            "FN": 20,
+            "TN": 56157,
+            "precision_at_k": 0.06514084507042253,
+            "recall_at_k": 0.6491228070175439,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 42,
+            "FP": 1093,
+            "FN": 15,
+            "TN": 55595,
+            "precision_at_k": 0.03700440528634361,
+            "recall_at_k": 0.7368421052631579,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "robrose_detmcd_lr",
+      "seed": 43,
+      "name": "matched30_robrose_detmcd_lr_seed43",
+      "status": "ok",
+      "model_sha256": "f69ffadb4c1dd1d1655e0a92b138c0b61efe9dc121a874164c59b5973f83109f",
+      "fit_seconds": 9.12555280000015,
+      "sampling": {
+        "R": "R version 4.6.2 (2026-10-29 ucrt)",
+        "robustbase": "0.99.7",
+        "MASS": "7.3.66",
+        "original_minority": 342,
+        "original_minority_outliers": 158,
+        "synthetic_rows": 3078,
+        "mcd_mode": "deterministic-fallback",
+        "fallback_used": true,
+        "mcd_method": "Deterministic MCD(alpha=0.5 ==> h=186)",
+        "mcd_h": 186,
+        "cov_min_eigenvalue": 6.0888595728133e-09,
+        "fast_singularity": "on.hyperplane",
+        "fast_warnings": "The covariance matrix has become singular during\r\nthe iterations of the MCD algorithm.\r\nThere are 0 observations (in the entire dataset of 342 obs.) lying on\r\nthe hyperplane with equation a_1*(x_i1 - m_1) + ... + a_p*(x_ip - m_p)\r\n= 0 with (m_1, ..., m_p) the mean of these observations and\r\ncoefficients a_i from the vector a <- c(0, -0.0779715, 0.2936392,\r\n-0.0129622, 0.3505284, 0.2400326, -0.0207097, 0.1834977, 0.0050133,\r\n0.4437687, -0.3191694, 0.077231, 0.1449443, -0.1083467, 0.0639078,\r\n0.0605685, 0.4045952, -0.0967434, -0.3357505, 0.1849869, 0.0908368,\r\n0.0820539, 0.1084023, -0.0135415, 0.0093119, 0.012709, 0.0212557,\r\n-0.0043403, -0.0006007, 0.0030465 )",
+        "fast_error": "",
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.40560340086129054,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 28,
+            "FP": 29,
+            "FN": 29,
+            "TN": 56659,
+            "precision_at_k": 0.49122807017543857,
+            "recall_at_k": 0.49122807017543857,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 37,
+            "FP": 247,
+            "FN": 20,
+            "TN": 56441,
+            "precision_at_k": 0.13028169014084506,
+            "recall_at_k": 0.6491228070175439,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 42,
+            "FP": 526,
+            "FN": 15,
+            "TN": 56162,
+            "precision_at_k": 0.07394366197183098,
+            "recall_at_k": 0.7368421052631579,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 43,
+            "FP": 1092,
+            "FN": 14,
+            "TN": 55596,
+            "precision_at_k": 0.03788546255506608,
+            "recall_at_k": 0.7543859649122807,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "matched30",
+      "family": "robrose_detmcd_lr",
+      "seed": 44,
+      "name": "matched30_robrose_detmcd_lr_seed44",
+      "status": "ok",
+      "model_sha256": "881f15bc86ebd8ea7e6c6d4f70e060cc38c30825f81b31210fbb0504584b5bab",
+      "fit_seconds": 8.990662299998803,
+      "sampling": {
+        "R": "R version 4.6.2 (2026-10-29 ucrt)",
+        "robustbase": "0.99.7",
+        "MASS": "7.3.66",
+        "original_minority": 342,
+        "original_minority_outliers": 158,
+        "synthetic_rows": 3078,
+        "mcd_mode": "deterministic-fallback",
+        "fallback_used": true,
+        "mcd_method": "Deterministic MCD(alpha=0.5 ==> h=186)",
+        "mcd_h": 186,
+        "cov_min_eigenvalue": 6.0888595728133e-09,
+        "fast_singularity": "on.hyperplane",
+        "fast_warnings": "The covariance matrix has become singular during\r\nthe iterations of the MCD algorithm.\r\nThere are 0 observations (in the entire dataset of 342 obs.) lying on\r\nthe hyperplane with equation a_1*(x_i1 - m_1) + ... + a_p*(x_ip - m_p)\r\n= 0 with (m_1, ..., m_p) the mean of these observations and\r\ncoefficients a_i from the vector a <- c(0, 0.0779715, -0.2936392,\r\n0.0129622, -0.3505284, -0.2400326, 0.0207097, -0.1834977, -0.0050133,\r\n-0.4437687, 0.3191694, -0.077231, -0.1449443, 0.1083467, -0.0639078,\r\n-0.0605685, -0.4045952, 0.0967434, 0.3357505, -0.1849869, -0.0908368,\r\n-0.0820539, -0.1084023, 0.0135415, -0.0093119, -0.012709, -0.0212557,\r\n0.0043403, 0.0006007, -0.0030465 )",
+        "fast_error": "",
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.38413905368269197,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 28,
+            "FP": 29,
+            "FN": 29,
+            "TN": 56659,
+            "precision_at_k": 0.49122807017543857,
+            "recall_at_k": 0.49122807017543857,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 36,
+            "FP": 248,
+            "FN": 21,
+            "TN": 56440,
+            "precision_at_k": 0.1267605633802817,
+            "recall_at_k": 0.631578947368421,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 37,
+            "FP": 531,
+            "FN": 20,
+            "TN": 56157,
+            "precision_at_k": 0.06514084507042253,
+            "recall_at_k": 0.6491228070175439,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 43,
+            "FP": 1092,
+            "FN": 14,
+            "TN": 55596,
+            "precision_at_k": 0.03788546255506608,
+            "recall_at_k": 0.7543859649122807,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 42,
+      "name": "paper29_smote_lr_seed42",
+      "status": "ok",
+      "model_sha256": "a52e1fb978d71d7163c5444a900be3fbb274b68380912acb44b87d7e1e583960",
+      "fit_seconds": 0.5352413000000524,
+      "sampling": {
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.6948078732127858,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 40,
+            "FP": 17,
+            "FN": 17,
+            "TN": 56671,
+            "precision_at_k": 0.7017543859649122,
+            "recall_at_k": 0.7017543859649122,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 47,
+            "FP": 237,
+            "FN": 10,
+            "TN": 56451,
+            "precision_at_k": 0.16549295774647887,
+            "recall_at_k": 0.8245614035087719,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 43,
+      "name": "paper29_smote_lr_seed43",
+      "status": "ok",
+      "model_sha256": "b529ed927eb99f02725086614d1883afca504737d1c5d1682b7042e3d495b257",
+      "fit_seconds": 0.5263455999993312,
+      "sampling": {
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.694790947392055,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 40,
+            "FP": 17,
+            "FN": 17,
+            "TN": 56671,
+            "precision_at_k": 0.7017543859649122,
+            "recall_at_k": 0.7017543859649122,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 47,
+            "FP": 237,
+            "FN": 10,
+            "TN": 56451,
+            "precision_at_k": 0.16549295774647887,
+            "recall_at_k": 0.8245614035087719,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "smote_lr",
+      "seed": 44,
+      "name": "paper29_smote_lr_seed44",
+      "status": "ok",
+      "model_sha256": "35db3237906164c6c7c51cc20c9cadabfdd132748b80a0e18659f37b1d274a91",
+      "fit_seconds": 0.6737152000023343,
+      "sampling": {
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.7007306505825684,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 40,
+            "FP": 17,
+            "FN": 17,
+            "TN": 56671,
+            "precision_at_k": 0.7017543859649122,
+            "recall_at_k": 0.7017543859649122,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 46,
+            "FP": 238,
+            "FN": 11,
+            "TN": 56450,
+            "precision_at_k": 0.1619718309859155,
+            "recall_at_k": 0.8070175438596491,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 48,
+            "FP": 520,
+            "FN": 9,
+            "TN": 56168,
+            "precision_at_k": 0.08450704225352113,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 48,
+            "FP": 1087,
+            "FN": 9,
+            "TN": 55601,
+            "precision_at_k": 0.04229074889867841,
+            "recall_at_k": 0.8421052631578947,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "robrose_detmcd_lr",
+      "seed": 42,
+      "name": "paper29_robrose_detmcd_lr_seed42",
+      "status": "ok",
+      "model_sha256": "e17e882e971fdd492a692f3f9358d0476251ff6ba9d2a9246b83053b8741cf97",
+      "fit_seconds": 9.669373899996572,
+      "sampling": {
+        "R": "R version 4.6.2 (2026-10-29 ucrt)",
+        "robustbase": "0.99.7",
+        "MASS": "7.3.66",
+        "original_minority": 342,
+        "original_minority_outliers": 162,
+        "synthetic_rows": 3078,
+        "mcd_mode": "deterministic-fallback",
+        "fallback_used": true,
+        "mcd_method": "Deterministic MCD(alpha=0.5 ==> h=186)",
+        "mcd_h": 186,
+        "cov_min_eigenvalue": 1.06424458132927e-07,
+        "fast_singularity": "on.hyperplane",
+        "fast_warnings": "The covariance matrix has become singular during\r\nthe iterations of the MCD algorithm.\r\nThere are 0 observations (in the entire dataset of 342 obs.) lying on\r\nthe hyperplane with equation a_1*(x_i1 - m_1) + ... + a_p*(x_ip - m_p)\r\n= 0 with (m_1, ..., m_p) the mean of these observations and\r\ncoefficients a_i from the vector a <- c(0.0887493, -0.3129798,\r\n0.0150216, -0.3800872, -0.2498198, 0.0152755, -0.1934378, 0.0097189,\r\n-0.4679101, 0.3379479, -0.0706535, -0.1763859, 0.108309, -0.0781703,\r\n-0.0705577, -0.3476715, 0.1121712, 0.2793913, -0.1536257, -0.076345,\r\n-0.090221, -0.0771932, 0.0095162, -0.009478, -0.007703, -0.0442408,\r\n0.0019871, -0.0007915, 0)",
+        "fast_error": "",
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.40839082877371946,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 27,
+            "FP": 30,
+            "FN": 30,
+            "TN": 56658,
+            "precision_at_k": 0.47368421052631576,
+            "recall_at_k": 0.47368421052631576,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 40,
+            "FP": 244,
+            "FN": 17,
+            "TN": 56444,
+            "precision_at_k": 0.14084507042253522,
+            "recall_at_k": 0.7017543859649122,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 42,
+            "FP": 526,
+            "FN": 15,
+            "TN": 56162,
+            "precision_at_k": 0.07394366197183098,
+            "recall_at_k": 0.7368421052631579,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 44,
+            "FP": 1091,
+            "FN": 13,
+            "TN": 55597,
+            "precision_at_k": 0.038766519823788544,
+            "recall_at_k": 0.7719298245614035,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "robrose_detmcd_lr",
+      "seed": 43,
+      "name": "paper29_robrose_detmcd_lr_seed43",
+      "status": "ok",
+      "model_sha256": "58eebde0a90b7e59df631f7c3237f9d4fe7f3bd906e8cb9f266a9e6ffe8396c1",
+      "fit_seconds": 9.545665600002394,
+      "sampling": {
+        "R": "R version 4.6.2 (2026-10-29 ucrt)",
+        "robustbase": "0.99.7",
+        "MASS": "7.3.66",
+        "original_minority": 342,
+        "original_minority_outliers": 162,
+        "synthetic_rows": 3078,
+        "mcd_mode": "deterministic-fallback",
+        "fallback_used": true,
+        "mcd_method": "Deterministic MCD(alpha=0.5 ==> h=186)",
+        "mcd_h": 186,
+        "cov_min_eigenvalue": 1.06424458132927e-07,
+        "fast_singularity": "on.hyperplane",
+        "fast_warnings": "The covariance matrix has become singular during\r\nthe iterations of the MCD algorithm.\r\nThere are 0 observations (in the entire dataset of 342 obs.) lying on\r\nthe hyperplane with equation a_1*(x_i1 - m_1) + ... + a_p*(x_ip - m_p)\r\n= 0 with (m_1, ..., m_p) the mean of these observations and\r\ncoefficients a_i from the vector a <- c(-0.1110967, 0.337027,\r\n-0.0266959, 0.4026987, 0.249576, 0.0009329, 0.1658104, -0.0828424,\r\n0.4674139, -0.3696338, 0.0611674, 0.2073382, -0.1145545, 0.1011339,\r\n0.0770035, 0.293465, -0.1249819, -0.2224769, 0.1172925, 0.0924597,\r\n0.0036418, 0.0756396, -0.0056666, 0.0096344, 0.0002683, 0.0630701,\r\n-0.0069692, -0.0003665, 0)",
+        "fast_error": "",
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.4136582106592592,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 26,
+            "FP": 31,
+            "FN": 31,
+            "TN": 56657,
+            "precision_at_k": 0.45614035087719296,
+            "recall_at_k": 0.45614035087719296,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 40,
+            "FP": 244,
+            "FN": 17,
+            "TN": 56444,
+            "precision_at_k": 0.14084507042253522,
+            "recall_at_k": 0.7017543859649122,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 43,
+            "FP": 525,
+            "FN": 14,
+            "TN": 56163,
+            "precision_at_k": 0.07570422535211267,
+            "recall_at_k": 0.7543859649122807,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 44,
+            "FP": 1091,
+            "FN": 13,
+            "TN": 55597,
+            "precision_at_k": 0.038766519823788544,
+            "recall_at_k": 0.7719298245614035,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    },
+    {
+      "track": "paper29",
+      "family": "robrose_detmcd_lr",
+      "seed": 44,
+      "name": "paper29_robrose_detmcd_lr_seed44",
+      "status": "ok",
+      "model_sha256": "9d2adb48102d7c2bf75b045f462ada8ee612fe1e1f01a2c0106ffd90f7b12663",
+      "fit_seconds": 9.871832200002245,
+      "sampling": {
+        "R": "R version 4.6.2 (2026-10-29 ucrt)",
+        "robustbase": "0.99.7",
+        "MASS": "7.3.66",
+        "original_minority": 342,
+        "original_minority_outliers": 162,
+        "synthetic_rows": 3078,
+        "mcd_mode": "deterministic-fallback",
+        "fallback_used": true,
+        "mcd_method": "Deterministic MCD(alpha=0.5 ==> h=186)",
+        "mcd_h": 186,
+        "cov_min_eigenvalue": 1.06424458132927e-07,
+        "fast_singularity": "on.hyperplane",
+        "fast_warnings": "The covariance matrix has become singular during\r\nthe iterations of the MCD algorithm.\r\nThere are 0 observations (in the entire dataset of 342 obs.) lying on\r\nthe hyperplane with equation a_1*(x_i1 - m_1) + ... + a_p*(x_ip - m_p)\r\n= 0 with (m_1, ..., m_p) the mean of these observations and\r\ncoefficients a_i from the vector a <- c(0.1110967, -0.337027,\r\n0.0266959, -0.4026987, -0.249576, -0.0009329, -0.1658104, 0.0828424,\r\n-0.4674139, 0.3696338, -0.0611674, -0.2073382, 0.1145545, -0.1011339,\r\n-0.0770035, -0.293465, 0.1249819, 0.2224769, -0.1172925, -0.0924597,\r\n-0.0036418, -0.0756396, 0.0056666, -0.0096344, -0.0002683, -0.0630701,\r\n0.0069692, 0.0003665, 0)",
+        "fast_error": "",
+        "fit_rows": 173313,
+        "fit_frauds": 3420
+      },
+      "metrics": {
+        "status": "ok",
+        "n_samples": 56745,
+        "n_positive": 57,
+        "prevalence": 0.0010044937879989425,
+        "AP": 0.38918425509151977,
+        "budgets": [
+          {
+            "review_fraction": 0.001,
+            "actual_review_fraction": 0.0010044937879989425,
+            "K": 57,
+            "TP": 26,
+            "FP": 31,
+            "FN": 31,
+            "TN": 56657,
+            "precision_at_k": 0.45614035087719296,
+            "recall_at_k": 0.45614035087719296,
+            "random_expected_TP": 0.05725614591593972,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.0010044937879989425
+          },
+          {
+            "review_fraction": 0.005,
+            "actual_review_fraction": 0.005004846241959644,
+            "K": 284,
+            "TP": 39,
+            "FP": 245,
+            "FN": 18,
+            "TN": 56443,
+            "precision_at_k": 0.13732394366197184,
+            "recall_at_k": 0.6842105263157895,
+            "random_expected_TP": 0.2852762357916997,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.005004846241959644
+          },
+          {
+            "review_fraction": 0.01,
+            "actual_review_fraction": 0.010009692483919287,
+            "K": 568,
+            "TP": 41,
+            "FP": 527,
+            "FN": 16,
+            "TN": 56161,
+            "precision_at_k": 0.0721830985915493,
+            "recall_at_k": 0.7192982456140351,
+            "random_expected_TP": 0.5705524715833994,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.010009692483919287
+          },
+          {
+            "review_fraction": 0.02,
+            "actual_review_fraction": 0.020001762269803505,
+            "K": 1135,
+            "TP": 43,
+            "FP": 1092,
+            "FN": 14,
+            "TN": 55596,
+            "precision_at_k": 0.03788546255506608,
+            "recall_at_k": 0.7543859649122807,
+            "random_expected_TP": 1.1401004493787998,
+            "random_expected_precision": 0.0010044937879989425,
+            "random_expected_recall": 0.020001762269803505
+          }
+        ],
+        "threshold": null,
+        "ranking_rule": "score descending, row_id ascending; K=ceil(N*q)"
+      }
+    }
+  ],
+  "selected_families": {
+    "matched30": {
+      "family": "project_weighted_lr",
+      "mean_TP": 49.0,
+      "mean_AP": 0.7726808523329118
+    },
+    "paper29": {
+      "family": "smote_lr",
+      "mean_TP": 48.0,
+      "mean_AP": 0.696776490395803
+    }
+  },
+  "original_freeze_sha256": "6fd209ff772e3b34f9e3acd18cf7d04a0ad3db4a56977eb63da4ccf33c6a7ed6"
+}
