@@ -29736,11 +29736,12 @@
     "code/temporal.py": "cd5b37cc8c257b1a5a2a2b10d7645b5106589dded1f5d0f18d5c237a3b0f2c25",
     "code/unsupervised.py": "d08123198500c40771250c671f644bc8b905e12748a22decf6402001de5c992d",
     "code/validation/check_d_freeze.py": "f47d0ddc7ca90127cdb71def95bf0104b186aae10da83123f9e80f0d51325cc2",
+    "code/validation/compare_literature.py": "34e60c255404c23b43cc09786493e874845c6d00a539f237a98f2608e5fd46ee",
     "code/validation/run_b_validation.py": "9467479f94d5920802dc0d58525c5b0c2f9834b0f6fc385b5de9990252175b69",
     "code/validation/run_d_validation.py": "64b57662bf2c2b5a53c3b462043e0abf29359d3219cd44fe0a26175eaa1a4b37",
     "code/validation/test_classification.py": "8a792349614f221d207ab356d7984170d9a14c4f5fdd5f8e5b06bdabf0799cb2",
     "code/workflows/build_supplement.py": "e5acf34241d1b4332a777667cf91cf73ed484e880297c5bad49cf69593775d37",
-    "code/workflows/compare_review_policies.py": "316cff8a24c83a31edb4c62fda582c0e175c997ae8506b41c1b0b31608724226",
+    "code/workflows/compare_review_policies.py": "3021d18ebecda74489529def6dec1ed7ac5578bf53670ec4f4e9bdb1905eb184",
     "code/workflows/download_data.py": "98596ff062e1fd98916b988393e0d01ec8db16347bcd4a8e0639892dd7d1f653",
     "code/workflows/finalize.py": "1a9ca0ab5454dd957e9a6fcde01dec9e6a63ef85739dfb80497430aa1ef1e30c",
     "requirements.txt": "a7342b928446c04f31b418254d672920c3410ff068a800ec1e4500bf20e00a60",
@@ -29952,6 +29953,30 @@
         "code/workflows/compare_review_policies.py"
       ],
       "reason": "Register the standalone retrospective comparison under code/workflows. The formal training and scoring workflow does not import it.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "add_paysim_paper_classifier_controls",
+      "date": "2026-12-07",
+      "reference_commit": "fce27b93040d99efbb43ddc7cdd4217c37719634",
+      "previous_freeze_sha256": "8336a1242ed8f8586f3b5bc307f03ee36ac565622dbd6d9d479ce7cc4e552f61",
+      "changed_files": [
+        "code/workflows/compare_review_policies.py"
+      ],
+      "reason": "Extend the standalone retrospective workflow with Gaussian naive Bayes, random forest and a ULB shortlist swap audit.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "register_merged_literature_comparison",
+      "date": "2026-12-07",
+      "reference_commit": "43ca4ab6d6ea2ffdea69a606aa7198d653707cd7",
+      "previous_freeze_sha256": "e81706f1a864c258d11f25375681b993d41c0af6cbd2cdea8cc4ee9c26e3c04b",
+      "changed_files": [
+        "code/validation/compare_literature.py"
+      ],
+      "reason": "Register the standalone comparison added by the literature branch merge.",
       "models_unchanged": true,
       "parameters_or_reference_results_reselected": false
     }

@@ -1,6 +1,6 @@
 {
   "phase": "retrospective_test",
-  "freeze_sha256": "8336a1242ed8f8586f3b5bc307f03ee36ac565622dbd6d9d479ce7cc4e552f61",
+  "freeze_sha256": "626bb81859bb7536895f4a9e755cbc46a023448dbdee6456c96af822f613098b",
   "tie_break": "Stable row ID ascending after score and any priority tier",
   "ulb": {
     "partitions": {
@@ -108,6 +108,48 @@
           "fraud_amount_coverage": 0.6890679855635657
         }
       }
+    },
+    "value_reordering": {
+      "284": {
+        "removed_from_risk": {
+          "reviews": 186,
+          "frauds_found": 25,
+          "normal_reviews": 161,
+          "frauds_missed": 49,
+          "fraud_amount_covered": 44.32,
+          "fraud_amount_missed": 7683.35,
+          "fraud_amount_coverage": 0.005735234553235322
+        },
+        "added_by_value": {
+          "reviews": 186,
+          "frauds_found": 0,
+          "normal_reviews": 186,
+          "frauds_missed": 74,
+          "fraud_amount_covered": 0.0,
+          "fraud_amount_missed": 7727.67,
+          "fraud_amount_coverage": 0.0
+        }
+      },
+      "568": {
+        "removed_from_risk": {
+          "reviews": 384,
+          "frauds_found": 14,
+          "normal_reviews": 370,
+          "frauds_missed": 60,
+          "fraud_amount_covered": 52.89000000000001,
+          "fraud_amount_missed": 7674.78,
+          "fraud_amount_coverage": 0.0068442363610247345
+        },
+        "added_by_value": {
+          "reviews": 384,
+          "frauds_found": 0,
+          "normal_reviews": 384,
+          "frauds_missed": 74,
+          "fraud_amount_covered": 0.0,
+          "fraud_amount_missed": 7727.67,
+          "fraud_amount_coverage": 0.0
+        }
+      }
     }
   },
   "paysim": {
@@ -174,7 +216,8 @@
             "reviews": 1244,
             "frauds_found": 49
           }
-        }
+        },
+        "AP": 0.07978066197346471
       },
       "weighted_lr": {
         "reviews": 1289,
@@ -210,7 +253,8 @@
             "reviews": 1258,
             "frauds_found": 49
           }
-        }
+        },
+        "AP": 0.0633982814170693
       },
       "fixed_if": {
         "reviews": 1289,
@@ -246,7 +290,82 @@
             "reviews": 1235,
             "frauds_found": 49
           }
-        }
+        },
+        "AP": 0.0446904077606519
+      },
+      "gaussian_nb": {
+        "reviews": 1289,
+        "frauds_found": 18,
+        "normal_reviews": 1271,
+        "frauds_missed": 395,
+        "fraud_amount_covered": 75426919.34,
+        "fraud_amount_missed": 574691650.39,
+        "fraud_amount_coverage": 0.1160202505387986,
+        "by_type": {
+          "CASH_IN": {
+            "frauds_in_population": 0,
+            "reviews": 0,
+            "frauds_found": 0
+          },
+          "CASH_OUT": {
+            "frauds_in_population": 206,
+            "reviews": 6,
+            "frauds_found": 6
+          },
+          "DEBIT": {
+            "frauds_in_population": 0,
+            "reviews": 0,
+            "frauds_found": 0
+          },
+          "PAYMENT": {
+            "frauds_in_population": 0,
+            "reviews": 0,
+            "frauds_found": 0
+          },
+          "TRANSFER": {
+            "frauds_in_population": 207,
+            "reviews": 1283,
+            "frauds_found": 12
+          }
+        },
+        "AP": 0.03236394672341119
+      },
+      "random_forest": {
+        "reviews": 1289,
+        "frauds_found": 102,
+        "normal_reviews": 1187,
+        "frauds_missed": 311,
+        "fraud_amount_covered": 464025028.28,
+        "fraud_amount_missed": 186093541.45000005,
+        "fraud_amount_coverage": 0.7137544593945588,
+        "by_type": {
+          "CASH_IN": {
+            "frauds_in_population": 0,
+            "reviews": 63,
+            "frauds_found": 0
+          },
+          "CASH_OUT": {
+            "frauds_in_population": 206,
+            "reviews": 482,
+            "frauds_found": 68
+          },
+          "DEBIT": {
+            "frauds_in_population": 0,
+            "reviews": 8,
+            "frauds_found": 0
+          },
+          "PAYMENT": {
+            "frauds_in_population": 0,
+            "reviews": 166,
+            "frauds_found": 0
+          },
+          "TRANSFER": {
+            "frauds_in_population": 207,
+            "reviews": 570,
+            "frauds_found": 34
+          }
+        },
+        "AP": 0.09113037602448185
       },
       "type_then_amount": {
         "reviews": 1289,

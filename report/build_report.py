@@ -17,9 +17,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / 'data/report_build'
 FIGURES = ROOT / 'results/figures'
-COLORS = ['#0072B2', '#D55E00', '#555555', '#777777']
-MARKERS = ['o', 's', '^']
-LINESTYLES = ['-', '--', ':']
+COLORS = ['#0072B2', '#D55E00', '#555555', '#7B3294']
+MARKERS = ['o', 's', '^', 'D']
+LINESTYLES = ['-', '--', ':', '-.']
 BUDGET_TICKS = [0.1, 0.5, 1, 2]
 
 
@@ -70,17 +70,31 @@ def figures():
     u, b, c, h = (read(n) for n in ['ulb_test', 'b_extensions_test', 'c_extensions_test', 'handbook_test'])
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.65))
     for i, (name, label) in enumerate([('logistic_regression_class_weight', 'Weighted LR'),
-                                       ('if_sample4096', 'IF4096'), ('km_base_raw', 'Cluster distance')]):
+                                       ('if_sample4096', 'IF4096'), ('km_base_raw', 'Centroid distance'),
+                                       ('random_forest_original', 'Random forest')]):
         values = u['metrics'][name]['budgets']
         for ax, key in zip(axes, ['recall_at_k', 'precision_at_k']):
             ax.plot([r['review_fraction']*100 for r in values], [r[key]*100 for r in values],
-                    marker=MARKERS[i], linestyle=LINESTYLES[i], color=COLORS[i], label=label)
+                    marker=MARKERS[i], linestyle=LINESTYLES[i], color=COLORS[i], label=label,
+                    markerfacecolor='white' if i in (2,3) else COLORS[i],
+                    markersize=6 if i in (2,3) else 4.4)
             ax.set(xlabel='Review budget (%)', ylabel=key.split('_')[0].title()+' (%)', ylim=(0,100))
     for ax, title in zip(axes, ['a  Fraud recall', 'b  Review precision']):
         ax.set_title(title, loc='left')
         ax.set_xticks(BUDGET_TICKS, ['0.1', '0.5', '1', '2'])
         ax.set_yticks([0, 25, 50, 75, 100])
-    axes[0].legend(loc='lower right')
+        ax.set_xlim(0, 2.06)
+    axes[0].legend(loc='lower right', ncol=2, fontsize=6.5)
+    inset = axes[1].inset_axes([.42, .43, .54, .47])
+    for name, i in [('if_sample4096', 1), ('km_base_raw', 2)]:
+        values = u['metrics'][name]['budgets']
+        inset.plot([row['review_fraction']*100 for row in values],
+                   [row['precision_at_k']*100 for row in values],
+                   marker=MARKERS[i], linestyle=LINESTYLES[i], color=COLORS[i],
+                   markerfacecolor='white' if i==2 else COLORS[i], markersize=4)
+    inset.set(xlim=(0, 2.06), ylim=(0, 12), xticks=[.5, 1, 2], yticks=[0, 6, 12])
+    inset.set_title('Anomaly baselines (%)', fontsize=7)
+    inset.tick_params(labelsize=6, pad=1)
     finish(fig, 'report_budget')
 
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.65))
@@ -88,16 +102,20 @@ def figures():
     for i, (key, label) in enumerate([('AP','AP'), ('recall','Recall at 1%')]):
         values = [[r['metrics']['AP'] if key=='AP' else budget(r['metrics'])['recall_at_k']
                    for r in b['E03']['conditions'] if r['fraction']==f] for f in fractions]
+        values = [np.asarray(v)*100 for v in values]
         x = np.array(fractions)*100
         axes[0].plot(x, [np.mean(v) for v in values], marker=MARKERS[i], linestyle=LINESTYLES[i], color=COLORS[i], label=label)
         axes[0].fill_between(x, [min(v) for v in values], [max(v) for v in values], color=COLORS[i], alpha=.12)
-    axes[0].axhline(b['E03']['IF_reference']['metrics']['AP'], color=COLORS[2], ls=':', label='Fixed IF256 AP')
-    axes[0].set(xlabel='Labeled training rows (%)', ylabel='Test metric', ylim=(0,1));axes[0].legend(loc='lower right')
+    axes[0].axhline(b['E03']['IF_reference']['metrics']['AP']*100, color=COLORS[2], ls=':', label='Fixed IF256 AP')
+    axes[0].set(xlabel='Labeled training rows (%)', ylabel='Test metric (%)', ylim=(0,100));axes[0].legend(loc='lower right')
     rows=sorted(b['E05']['importances'], key=lambda r:-r['mean'])[:8][::-1]
     axes[1].barh([r['feature'] for r in rows], [r['mean'] for r in rows], xerr=[r['std'] for r in rows], color=COLORS[0], capsize=2)
     axes[1].set(xlabel='Test AP decrease after permutation')
     axes[0].set_title('a  Label availability', loc='left')
-    axes[0].set_xticks([5, 25, 50, 100])
+    axes[0].set_xticks([5, 10, 25, 50, 100])
+    axes[0].set_xlim(0, 105)
+    for label, alignment in zip(axes[0].get_xticklabels()[:2], ['right', 'left']):
+        label.set_horizontalalignment(alignment)
     axes[1].set_title('b  Permutation importance', loc='left')
     axes[1].grid(axis='y', visible=False)
     axes[1].grid(axis='x', visible=True)
@@ -106,7 +124,7 @@ def figures():
 
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.65))
     names=['logistic_regression_class_weight','if_sample4096','km_base_raw','amount_descending']
-    labels=['LR','IF4096','Distance','Amount'];x=np.arange(4)
+    labels=['LR','IF4096','Centroid\ndistance','Amount'];x=np.arange(4)
     axes[0].bar(x-.17,[budget(c['metrics'][n])['recall_at_k']*100 for n in names], .34,label='Fraud count',color=COLORS[0])
     axes[0].bar(x+.17,[budget(c['metrics'][n])['amount_coverage']*100 for n in names],.34,label='Fraud amount',color=COLORS[1],hatch='//',edgecolor='white',linewidth=.5)
     axes[0].set(xticks=x,xticklabels=labels,ylabel='Coverage at 1% (%)',ylim=(0,100));axes[0].legend()
@@ -117,14 +135,17 @@ def figures():
     axes[0].set_title('a  Count vs. amount coverage', loc='left')
     axes[1].set_title('b  Loss at 50:1 FN:FP cost', loc='left')
     axes[1].set_xticks(BUDGET_TICKS, ['0.1', '0.5', '1', '2'])
+    axes[1].set_xlim(0, 2.06)
     finish(fig,'report_amount')
 
     fig,axes=plt.subplots(1,2,figsize=(6.6,2.65));views=['transaction_only','customer_history','terminal_history','both_history','both_history_graph'];x=np.arange(5)
     for i,family in enumerate(['lr','if']):
         for ax,key in zip(axes,['AP','recall']):
             vals=[h['metrics'][family+'_'+v]['AP'] if key=='AP' else budget(h['metrics'][family+'_'+v])['recall_at_k'] for v in views]
+            if key=='recall':
+                vals=np.asarray(vals)*100
             ax.bar(x+(i-.5)*.36,vals,.36,color=COLORS[i],label=family.upper(), hatch='//' if i else None, edgecolor='white', linewidth=.5)
-            ax.set(xticks=x,xticklabels=['Current','Customer','Terminal','Both','+Relation'],ylabel='AP' if key=='AP' else 'Recall at 1%',ylim=(0,.35))
+            ax.set(xticks=x,xticklabels=['Current','Customer','Terminal','Both','+Relation'],ylabel='AP' if key=='AP' else 'Recall at 1% (%)',ylim=(0,.35 if key=='AP' else 35))
             ax.tick_params(axis='x',rotation=0, labelsize=7)
     axes[0].set_title('a  Overall ranking', loc='left')
     axes[1].set_title('b  Fixed review capacity', loc='left')
@@ -135,12 +156,15 @@ def figures():
     for i,name in enumerate(['lr_both_history','if_both_history']):
         for ax,key in zip(axes,['AP','recall']):
             values=[[r['metrics'][name]['AP'] if key=='AP' else budget(r['metrics'][name])['recall_at_k'] for r in h['history_missing']['records'] if r['missing_fraction']==rate] for rate in rates]
+            if key=='recall':
+                values=np.asarray(values)*100
             x=np.array(rates)*100;ax.plot(x,[np.mean(v) for v in values],marker=MARKERS[i], linestyle=LINESTYLES[i],color=COLORS[i],label=['LR','IF'][i])
             ax.fill_between(x,[min(v) for v in values],[max(v) for v in values],color=COLORS[i],alpha=.14)
-            ax.set(xlabel='History events omitted (%)',ylabel='AP' if key=='AP' else 'Recall at 1%',ylim=(0,.30))
+            ax.set(xlabel='History events omitted (%)',ylabel='AP' if key=='AP' else 'Recall at 1% (%)',ylim=(0,.30 if key=='AP' else 30))
     for ax, title in zip(axes, ['a  Overall ranking', 'b  Fixed review capacity']):
         ax.set_title(title, loc='left')
         ax.set_xticks([0, 10, 30])
+        ax.set_xlim(-1, 31)
     axes[0].legend(loc='upper right')
     finish(fig,'report_stress')
 
@@ -165,7 +189,11 @@ def audit_tables():
 
     def check(name, expected, second_header=None):
         expected = [[str(v) for v in row] for row in expected]
-        matches = [rows for header, rows in tables.items()
+        def normalized(rows):
+            return [[v.replace(',', '') if re.fullmatch(r'\d{1,3}(?:,\d{3})+', v) else v
+                     for v in row] for row in rows]
+        expected = normalized(expected)
+        matches = [normalized(rows) for header, rows in tables.items()
                    if header[0] == name and
                    (second_header is None or header[1] == second_header)]
         if expected not in matches:
@@ -187,7 +215,7 @@ def audit_tables():
                    ('gaussian_nb_original','Gaussian NB'),('random_forest_original','Random forest'),
                    ('logistic_regression_class_weight','Weighted LR (selected)'),
                    ('logistic_regression_random_undersample','Undersampled LR'),
-                   ('km_base_raw','Cluster distance'),('if_sample4096','IF4096 (selected)')]
+                   ('km_base_raw','Centroid distance'),('if_sample4096','IF4096 (selected)')]
     rows = []
     for name, label in model_names:
         m = u['metrics'][name]; q = budget(m)
@@ -202,11 +230,6 @@ def audit_tables():
                      f"{a['reviewed_in_group']} / {a['frauds_detected_in_group']}",
                      f"{z['reviewed_in_group']} / {z['frauds_detected_in_group']}"])
     check('Cluster',rows)
-    rows=[]
-    for name,label in [('logistic_regression_class_weight','Weighted LR'),('if_sample4096','IF4096')]:
-        t=u['threshold_policies'][name]['overall']['fixed_threshold']
-        rows.append([label,f"{t['value']:.4f}",t['K'],t['TP'],f"{t['actual_review_fraction']*100:.2f}"])
-    check('Method', rows, 'Frozen threshold')
     rows=[]
     for f in b['E03']['fractions']:
         ms=[r['metrics'] for r in b['E03']['conditions'] if r['fraction']==f]
@@ -226,18 +249,26 @@ def audit_tables():
         rows.append([label,f"{l['AP']:.4f}",budget(l)['TP'],f"{r['AP']:.4f}",budget(r)['TP']])
     check('Input view',rows)
     rows=[]
-    for name,label in [('rolling_static','Static'),('rolling_weekly_delay_0d','Weekly, delay 0 days'),
-                       ('rolling_weekly_delay_1d','Weekly, delay 1 day'),('rolling_weekly_delay_7d','Weekly, delay 7 days')]:
+    for name,label in [('rolling_static','Static'),('rolling_weekly_delay_0d','Weekly, 0 days'),
+                       ('rolling_weekly_delay_1d','Weekly, 1 day'),('rolling_weekly_delay_7d','Weekly, 7 days')]:
         m=h['metrics'][name];q=budget(m)
         rows.append([label,f"{m['AP']:.4f}",q['TP'],f"{q['recall_at_k']*100:.2f}"])
     check('History LR snapshot',rows)
-    check('Final scenario',[[r['scenario'],r['frauds'],r['models']['classifier']['TP'],r['models']['IF']['TP'],r['rule_covered_frauds']]
+    mechanisms = {1: 'High amount', 2: 'Terminal compromise', 3: 'Leaked credentials'}
+    check('Fraud mechanism',[[mechanisms[int(r['scenario'])],r['frauds'],r['models']['classifier']['TP'],r['models']['IF']['TP'],r['rule_covered_frauds']]
                             for r in d['mechanisms'] if r['frauds']])
     rows=[]
-    for name,label in [('amount','Amount'),('weighted_lr','Weighted LR'),('fixed_if','Fixed IF')]:
+    for name,label in [('amount','Amount'),('weighted_lr','Weighted LR'),('fixed_if','IF256')]:
         m=p['metrics'][name];q=budget(m)
         rows.append([label,f"{m['AP']:.4f}",q['TP'],f"{q['precision_at_k']*100:.2f}",f"{q['recall_at_k']*100:.2f}"])
-    check('PaySim method',rows)
+    extra = read('review_policy_comparison')['paysim']['test']
+    for name, label in [('random_forest', 'Random forest'), ('gaussian_nb', 'Gaussian NB')]:
+        result = extra[name]
+        tp = result['frauds_found']
+        rows.insert(-1, [label, f"{result['AP']:.4f}", tp,
+                         f"{100*tp/result['reviews']:.2f}",
+                         f"{100*tp/(tp+result['frauds_missed']):.2f}"])
+    check('PaySim method', rows)
     supplement = read('review_supplement')
     check('Budget', [
         [f"{100*r['budget']:g}%", r['reviews'], r['found'], r['normal_reviews'],
@@ -262,8 +293,8 @@ def audit_tables():
     sequence = supplement['sequence']['results']
     rows = []
     for name, label in [('history', 'Existing histories'),
-                        ('unordered', 'Histories + unordered pattern'),
-                        ('ordered', 'Histories + ordered pattern')]:
+                        ('unordered', 'History + count'),
+                        ('ordered', 'History + order')]:
         result = sequence[name]
         rows.append([label, result['reviews'], result['found'], f"{result['AP']:.4f}"])
     check('History features', rows)

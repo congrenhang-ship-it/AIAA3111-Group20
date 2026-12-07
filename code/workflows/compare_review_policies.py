@@ -8,6 +8,7 @@ import sys
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score
 from sklearn.preprocessing import OneHotEncoder
 from threadpoolctl import threadpool_limits
 
@@ -86,6 +87,7 @@ def compare_ulb(path, freeze, formal):
         "estimated_loss_avoided": ranking(test, probability * amounts),
     }
     outcomes = {}
+    changes = {}
     for fraction in (0.005, 0.01):
         budget = ceil(fraction * len(test))
         result = {method: review_summary(test, order, budget) for method, order in orders.items()}
@@ -94,6 +96,11 @@ def compare_ulb(path, freeze, formal):
         if reference_set != set(orders["calibrated_risk"][:budget]):
             raise ValueError("Calibration changed the reference review list")
         outcomes[str(budget)] = result
+        value_list = set(orders["estimated_loss_avoided"][:budget])
+        changes[str(budget)] = {
+            "removed_from_risk": review_summary(test, sorted(reference_set - value_list), len(reference_set - value_list)),
+            "added_by_value": review_summary(test, sorted(value_list - reference_set), len(value_list - reference_set)),
+        }
     return {
         "partitions": splits,
         "calibration": {
@@ -102,6 +109,7 @@ def compare_ulb(path, freeze, formal):
             "intercept": float(calibration.intercept_[0]),
         },
         "test": outcomes,
+        "value_reordering": changes,
     }
 
 
@@ -120,9 +128,16 @@ def compare_paysim(path, freeze, formal):
 
     budget = ceil(0.01 * len(test))
     results = {}
-    for method, scores in paysim_scores(test, bundle).items():
+    scores_by_method = paysim_scores(test, bundle)
+    test_features = paysim_view(test, encoder)
+    for method in ("gaussian_nb", "random_forest"):
+        model = train_model(features, train.Class, method, "original", SEED)
+        scores_by_method[method] = score_model(model, test_features)
+    for method, scores in scores_by_method.items():
         results[method] = review_summary(test, ranking(test, scores), budget, by_type=True)
-        verify_baseline(results[method], formal, method)
+        results[method]["AP"] = float(average_precision_score(test.Class, scores))
+        if method in formal["metrics"]:
+            verify_baseline(results[method], formal, method)
     priority_types = ("TRANSFER", "CASH_OUT")
     priority = test.type.isin(priority_types)
     order = ranking(test, test.Amount.to_numpy(), priority)

@@ -4,7 +4,7 @@ AIAA 3111 · Group 20
 
 在有限人工审核容量下，比较分类、聚类/异常检测与规则解释，并研究标签不足、历史与关系信息、标签延迟、冷启动和缺失历史对结果的影响。ULB 是真实匿名交易主线，Handbook 用于受控上下文实验，PaySim 用于轻量外部复核。各数据集分别训练和评价，不平均跨数据集 AP。
 
-[报告 PDF](report/Report.pdf)整合了三套数据的正式测试结果，正文 9 页。[Word 稿](report/Report.docx)使用课程 v2 模板。[紫色侧栏海报](poster/Poster_PurpleSidebar.pdf)为展示版，现场材料包括[三分钟英文讲稿](poster/Presentation.md)和[离线审核 Demo](demo/ReviewQueue.html)。实验及提交状态见 [TASKS.md](TASKS.md)。
+[报告 PDF](report/Report.pdf)整合了三套数据的正式测试结果，正文 10 页。[Word 稿](report/Report.docx)使用课程 v2 模板。[紫色侧栏海报](poster/Poster_PurpleSidebar.pdf)为展示版，现场材料包括[三分钟英文讲稿](poster/Presentation.md)和[离线审核 Demo](demo/ReviewQueue.html)。实验及提交状态见 [TASKS.md](TASKS.md)。
 
 ## 目录
 
@@ -126,13 +126,13 @@ python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --ou
 python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json
 ```
 
-脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序。两项回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)，解释见报告 §4.4 与 §4.7。
+脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序，并补跑随机森林和高斯朴素贝叶斯。回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)，解释见报告 §4.4 与 §4.7。
 
 附录 D 的 SMOTE 和 robROSE 对照保存在[固定的文献实验版本](https://github.com/congrenhang-ship-it/AIAA3111-Group20/tree/1f1056f463392b37ad7ebecf07e3b9af2c958d2a)。运行方法、R 依赖、作者代码版本和两套输出见[分支说明](https://github.com/congrenhang-ship-it/AIAA3111-Group20/blob/1f1056f463392b37ad7ebecf07e3b9af2c958d2a/report/B_CLASSIFICATION.md)。在独立 checkout 运行，不需要改动 main 的正式冻结。
 
 ## 报告与海报
 
-正式报告为[课程模板 Word 稿](report/Report.docx)及其[导出 PDF](report/Report.pdf)。正文 9 页，数值表和图以正式实验输出为依据。海报的其他设计和图源见 [海报说明](poster/Poster.md)。
+正式报告为[课程模板 Word 稿](report/Report.docx)及其[导出 PDF](report/Report.pdf)。正文 10 页，数值表和图以正式实验输出为依据。海报的其他设计和图源见 [海报说明](poster/Poster.md)。
 
 ## 课程提交
 
