@@ -142,13 +142,13 @@ Precision@K is the share of the list that is fraud, and recall@K is the share of
 
 The 1% validation result gives us a starting ranking. Before keeping it, we test whether it still works when staff have fewer slots and whether prioritizing higher-value transactions helps at the same workload. **Capacity changes the ranking comparison.** In the ULB test period, random forest finds 54 frauds in 57 reviews, compared with 50 for weighted LR. The test counts tie at 1% (Figure 2). Weighted LR was selected for 1% using validation. A team staffing a 0.1% queue would need to validate its choice at that quota.
 
-![Figure 2. Recall and precision across four ULB review budgets. All rankings score the same test transactions. The inset enlarges precision for the two anomaly baselines.](../results/figures/report_budget.pdf){width=100%}
+![Figure 2. ULB recall and precision at four tested budgets on a log scale. Colors and markers identify the same models in both panels. Gray lines show expected random recall and the oracle ceiling. The vertical line marks 1%.](../results/figures/report_budget.pdf){width=100%}
 
 ### How many reviews are worth funding?
 
-**A larger list can cost more than it saves.** At a 50:1 miss-to-review cost ratio, the lowest tested loss occurs at 0.5%. Expanding to 1% adds one fraud and 283 normal reviews. The larger list therefore costs less than the 0.5% list only when a miss costs more than 283 normal reviews. Figure 3b puts 0.5% first at ratios of 20, 50 and 100. At 300, 1% has the lowest loss of the four tested budgets. We use 1% as a common comparison point across datasets.
+**A larger list can cost more than it saves.** At a 50:1 miss-to-review cost ratio, the lowest tested loss occurs at 0.5%. Expanding to 1% adds one fraud and 283 normal reviews. The larger list therefore costs less than the 0.5% list only when a miss costs more than 283 normal reviews. Figure 3b shows the lowest-cost budget switching from 0.1% to 0.5% at about 16.46:1 and from 0.5% to 1% at 283:1. The adjacent budgets tie at the boundary. We use 1% as a common comparison point across datasets.
 
-![Figure 3. ULB fraud count and amount covered at 1%, and weighted LR loss across budgets. In panel b, r is the assumed cost of a miss relative to a normal review. Stars mark the lowest loss among the tested budgets.](../results/figures/report_amount.pdf){width=100%}
+![Figure 3. ULB detection and amount coverage at 1% (a) and savings versus a 0.5% budget for the lowest-cost tested option at each cost ratio (b). The shaded regimes compare the four tested budgets of weighted LR.](../results/figures/report_amount.pdf){width=100%}
 
 ### Should the same number of reviews target higher-value fraud?
 
@@ -205,9 +205,9 @@ Carcillo et al. [10] use active feedback to improve later rankings. In our 15-da
 
 ### Earlier transactions missing at scoring time
 
-The label-delay tests change the information used for fitting. Missing histories instead change the inputs used for scoring. With 30% of earlier events omitted, IF drops from 139 detections to 77–82, while weighted LR stays at 334–337. Figure B1 compares the frozen models on the same transactions and review capacity.
+The label-delay tests change the information used for fitting. Missing histories instead change the inputs used for scoring. With 30% of earlier events omitted, IF drops from 139 detections to 77–82, while weighted LR stays at 334–337. Figure A1 compares the frozen models on the same transactions and review capacity.
 
-**A relative-amount ranking finds a different set of cases.** Ranking by a payment’s size relative to that customer’s prior seven-day mean finds 255 frauds, fewer than the absolute-amount list’s 346. It still finds 46 that the absolute-amount list misses (Appendix B, Table B1). These 46 unique detections matter because a lower total count can hide useful signals on cases that the stronger list misses.
+**A relative-amount ranking finds a different set of cases.** Ranking by a payment’s size relative to that customer’s prior seven-day mean finds 255 frauds, fewer than the absolute-amount list’s 346. It still finds 46 that the absolute-amount list misses (Appendix A, Table A1). These 46 unique detections matter because a lower total count can hide useful signals on cases that the stronger list misses.
 
 **The effect of broad histories changes with capacity.** With 729 reviews, current-payment LR finds 325 frauds and the model with both histories finds 305. At 2,915 reviews the counts are nearly equal (360 and 359). Customer history alone finds 367 at the wider cutoff. Broad history mainly alters which transactions rank high enough to enter the tight list, and its effect also depends on which history is added (Figure 7a).
 
@@ -217,17 +217,9 @@ The history and feedback experiments describe changes in total detections. A sho
 
 The terminal-compromise scenario labels transactions at a compromised terminal during a 28-day window, irrespective of the amount [2]. In our test set, their median amount is about 41, close to 45 for legitimate payments, and the middle halves of the two distributions overlap. Amount alone offers little separation. History-based LR finds four of the 800 terminal-compromise frauds at 1%. Doubling the list to 2,915 reviews raises that to 10, so the blind spot persists even as the gap in total detections between history and current-payment LR disappears. Figure 5 shows that the rules flag 650 of those frauds. This is broad offline coverage, while the LR and IF counts reflect the same review cap.
 
-![Figure 5. Fraud detected by the 1% LR and IF review lists or flagged by Apriori rules, by Handbook mechanism. Counts at right are cases covered / all fraud in the mechanism. Gray shows fraud left uncovered.](../results/figures/report_mechanisms.pdf){width=100%}
+![Figure 5. Handbook blind spots. Panel a separates LR and IF detections at 1% from offline Apriori flags. Panel b compares the distribution of transactions, review slots and frauds across the three GMM groups. Full counts are in Table A3.](../results/figures/report_mechanisms.pdf){width=100%}
 
-The lowest-amount group contains 22,516 payments. The model sends only two for review and misses all 141 frauds in that group. The highest-amount group receives 991 of 1,458 slots (Table 5). The list therefore gives routine small payments little attention. Apriori helps describe missed cases, and its total flag count shows how much extra work the rules would entail.
-
-**Table 5. Handbook history-based LR review list by GMM group. Component 1 is the lowest-amount group.**
-
-| GMM group | Transactions | Frauds | Reviews | Found |
-| --- | --- | --- | --- | --- |
-| Component 1 | 22,516 | 141 | 2 | 0 |
-| Component 2 | 53,800 | 480 | 465 | 115 |
-| Component 3 | 69,423 | 659 | 991 | 219 |
+The lowest-amount group contains 22,516 payments. The model sends only two for review and misses all 141 frauds in that group. The highest-amount group receives 991 of 1,458 slots (Figure 5b and Table A3). The list therefore gives routine small payments little attention. Apriori helps describe missed cases, and its total flag count shows how much extra work the rules would entail.
 
 **Broad rules are best suited to offline diagnosis.** The ULB rule union flags all ten missed frauds and almost the entire test set. That alert volume exceeds review capacity. The flagged cases help describe blind spots, including compromised terminals and low-amount payments. A narrower rule would still need testing at the intended review capacity.
 
@@ -237,15 +229,15 @@ The card-payment audits tell us which fraud cases current rankings miss. Mobile 
 
 **The tie leaves a choice about what to prioritize.** At 1%, random forest has higher AP, while IF covers 79% of fraud amount versus 71% for the forest. Both find 102 frauds. Amount sorting covers more fraud value than the forest with fewer detections, and the type-priority rule produces the same list (Figure 6).
 
-![Figure 6. PaySim ranking and fraud amount coverage at 1% review capacity. Larger points indicate more detected frauds. The dashed line connects methods for which no other tested method is at least as good on all three metrics and better on one. The values beside markers give detections.](../results/figures/report_paysim_tradeoff.pdf){width=100%}
+![Figure 6. PaySim at 1%. Filled points are non-dominated across AP, amount coverage and detections. Marker area increases with detections. Gray shading marks AP–amount combinations dominated by at least one 102-detection method. The bars show the fraud types detected by those two methods.](../results/figures/report_paysim_tradeoff.pdf){width=100%}
 
 **The tie occurs at a specific cutoff.** At 645 reviews, random forest finds 95 frauds and IF finds 35. At 2,578 reviews, IF finds 143 and covers about 86% of fraud amount, while the forest stays at 102 and 71%. Both forest cutoffs fall in the zero-score tie. The added 1,289 reviews are ordered by row ID, and none is fraudulent. Amount sorting finds 131 at the widest cutoff. Across the three datasets, changing capacity can change which ranking or feature view works best.
 
-![Figure 7. Detections at three review budgets on Handbook and PaySim. The same fitted rankings are used at all three cutoffs. See Table B2 for exact counts and amount coverage.](../results/figures/report_cross_budget.pdf){width=100%}
-
-\clearpage
+![Figure 7. Recall at three tested budgets. Labels give the count of frauds detected. Panels use different vertical scales to show the observed differences. Table A2 gives the full comparison, including amount coverage.](../results/figures/report_cross_budget.pdf){width=100%}
 
 **Comparison with published baselines.** At a fixed cutoff, SMOTE’s AP gain does not beat weighted LR in detections, while robROSE needs a numerical fallback [9, 12, 13]. The cost-based method in [14] can vary the workload. At a fixed workload, our amount-weighted list loses 14 detections. The short Handbook replay also gives no gain from exploration [5, 10]. In PaySim, classifier and type-rule comparisons likewise depend on whether models are judged by AP, detection count or fraud amount covered [3, 11].
+
+\clearpage
 
 # 5. Conclusion and limitations
 
@@ -305,29 +297,7 @@ OpenAI Codex and ChatGPT were used to refactor and check code, generate and impr
 
 \clearpage
 
-# Appendix A. Reproducing the results
-
-Install the pinned dependencies and run from the project root. The bundled datasets are already in the default paths described in the README.
-
-**Formal experiments**
-
-```bash
-python code/main.py --reproduce-final --output data/reproduction
-```
-
-The verification summary is in `data/reproduction/reproduction.json`. Tables and figures are in `data/reproduction/results/`.
-
-**Handbook supplements and retrospective review policies**
-
-```bash
-python code/workflows/build_supplement.py data/handbook/v1/transactions.csv \
-  --output data/supplement_rebuilt.json
-python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json
-```
-
-See the README for the bundled Appendix D runner, pinned upstream robROSE source and R dependencies. The cross-budget outputs are in the `budget_sweep` fields.
-
-# Appendix B. Supplemental review-list analyses
+# Appendix A. Supplemental review-list analyses
 
 **Feedback replay (Table 4).** Begin with labeled days 0–29. From day 30, each policy reviews 100 transactions per day. Exploration assigns ten slots to random selection or to scores closest to 0.5 outside the first 90. Labels arrive two days later. The model refits every three days and is evaluated on days 45–59, with three seeds for random exploration.
 
@@ -335,16 +305,16 @@ See the README for the bundled Appendix D runner, pinned upstream robROSE source
 
 **Relative amount.** Divide the payment amount by the customer’s strictly earlier seven-day mean. Rows without a positive mean rank last, with ties broken by row ID. The two lists share 209 frauds. Their union finds 392 across 2,526 reviews.
 
-**Table B1. Absolute amount versus customer-relative amount on Handbook.**
+**Table A1. Absolute amount versus customer-relative amount on Handbook.**
 
 | Ranking | Reviews | Frauds found | AP |
 | --- | ---: | ---: | ---: |
 | Absolute amount | 1,458 | 346 | 0.2693 |
 | Customer-relative amount | 1,458 | 255 | 0.1034 |
 
-![Figure B1. Handbook robustness to missing earlier events. Shading shows the range across three seeds. Recall uses the same 1% review budget.](../results/figures/report_stress.pdf){width=82%}
+![Figure A1. Handbook robustness to missing earlier events. Shading shows the range across three seeds. Recall uses the same 1% review budget.](../results/figures/report_stress.pdf){width=100%}
 
-**Table B2. Detections / fraud amount covered (%) at three budgets.** Handbook slots: 729, 1,458 and 2,915. PaySim slots: 645, 1,289 and 2,578.
+**Table A2. Detections / fraud amount covered (%) at three budgets.** Handbook slots: 729, 1,458 and 2,915. PaySim slots: 645, 1,289 and 2,578.
 
 | Budget comparison | 0.5% | 1% | 2% |
 | --- | ---: | ---: | ---: |
@@ -356,6 +326,34 @@ See the README for the bundled Appendix D runner, pinned upstream robROSE source
 | PaySim · Amount | 69 / 68.6 | 94 / 77.1 | 131 / 85.0 |
 | PaySim · Random forest | 95 / 68.1 | 102 / 71.4 | 102 / 71.4 |
 | PaySim · IF256 | 35 / 34.6 | 102 / 79.0 | 143 / 86.4 |
+
+**Table A3. Handbook history-based LR review list by GMM group. Components 1–3 are ordered from low to high amount.**
+
+| GMM group | Transactions | Frauds | Reviews | Found |
+| --- | --- | --- | --- | --- |
+| Component 1 | 22,516 | 141 | 2 | 0 |
+| Component 2 | 53,800 | 480 | 465 | 115 |
+| Component 3 | 69,423 | 659 | 991 | 219 |
+
+\clearpage
+
+# Appendix B. Reproducing the results
+
+With the pinned dependencies installed, run from the project root. Data paths are in the README.
+
+```bash
+python code/main.py --reproduce-final --output data/reproduction
+```
+
+Verification: `data/reproduction/reproduction.json`. Outputs: `data/reproduction/results/`.
+
+```bash
+python code/workflows/build_supplement.py data/handbook/v1/transactions.csv \
+  --output data/supplement_rebuilt.json
+python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json
+```
+
+See the README for the bundled Appendix D runner, pinned upstream robROSE source and R dependencies. The cross-budget outputs are in the `budget_sweep` fields.
 
 # Appendix C. Formal-test diagnostics
 
