@@ -364,7 +364,7 @@ python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --ou
 
 The main command writes test tables to `data/reproduction/results/tables/` and records the checks in `data/reproduction/reproduction.json`. For binning candidates, see `results/tables/d_validation/manifest.json` (ULB) and `data/reproduction/development/tables/handbook_d.json` (Handbook).
 
-Rebuild the ULB value ranking and PaySim type-rule comparisons in §§4.4 and 4.7 with `python experiments/compare_review_policies.py --output data/review_policy_rebuilt.json`. The script checks the frozen partitions and the original baselines. The published output is results/tables/review_policy_comparison.json.
+Rebuild the ULB value ranking and PaySim type-rule comparisons in §§4.4 and 4.7 with `python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json`. The script checks the frozen partitions and the original baselines. The published output is results/tables/review_policy_comparison.json.
 
 \clearpage
 

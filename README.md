@@ -15,7 +15,6 @@ requirements.txt          固定依赖
 code/                     核心算法、数据处理、评价和 main.py 入口
 code/validation/          模块验证脚本、规则复核及分类检查
 code/workflows/           下载、冻结、正式评分、独立复现及打包
-experiments/              独立运行的固定预算审核策略对照
 tests/                   自动检查（分类检查另在 code/validation/test_classification.py）
 data/README.md            数据来源、许可、下载、规模和划分
 results/tables/            冻结配置、必要开发证据及正式结果
@@ -124,7 +123,7 @@ python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --ou
 ### 固定审核名额下的策略对照
 
 ```bash
-python experiments/compare_review_policies.py --output data/review_policy_rebuilt.json
+python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json
 ```
 
 脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序。两项回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)，解释见报告 §4.4 与 §4.7。
