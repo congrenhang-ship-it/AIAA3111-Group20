@@ -41,7 +41,7 @@ AIAA 3111 Course Project · Group 20
 | Jingyang YI | 50027058 |
 | Zhanlin CHEN | 50024707 |
 
-**Abstract.** When a team can review only 1% of transactions, the quality of the review list matters more than any single score. We compare fixed-capacity rankings on ULB card payments and two simulators. Weighted logistic regression leads ULB validation at 1%. In Handbook, a short payment history improves detection, even as some fraud groups remain largely unseen. In PaySim, random forest and Isolation Forest each find 102 frauds in the same number of reviews. Their lists cover about 71% and 79% of fraud amount, respectively. The comparisons show how review capacity, available information and payment setting shape the choice of ranking.
+**Abstract.** When a team can review only 1% of transactions, the fraud it detects depends on which cases make the shortlist. We compare fixed-capacity rankings on ULB card payments and two simulators. Weighted logistic regression leads ULB validation at 1%. In Handbook, a short payment history improves detection, even as some fraud groups remain largely unseen. In PaySim, random forest and Isolation Forest each find 102 frauds in the same number of reviews. Their lists cover about 71% and 79% of fraud amount, respectively. The comparisons show how review capacity, available information and payment setting shape the choice of ranking.
 
 # 1. Introduction
 
@@ -229,7 +229,7 @@ The lowest-amount group contains 22,516 payments. The model sends only two for r
 | Component 2 | 53,800 | 480 | 465 | 115 |
 | Component 3 | 69,423 | 659 | 991 | 219 |
 
-**Use broad rules for offline diagnosis.** The ULB rule union catches all ten missed frauds but flags almost the entire test set. Alerts at that scale would exceed review capacity. Investigators can instead use the flagged misses to identify patterns for follow-up, such as compromised terminals or low-amount groups. A narrower rule for either group would need its own fixed-capacity test before use.
+**Broad rules are best suited to offline diagnosis.** The ULB rule union flags all ten missed frauds and almost the entire test set. That alert volume exceeds review capacity. The flagged cases help describe blind spots, including compromised terminals and low-amount payments. A narrower rule would still need testing at the intended review capacity.
 
 ## 4.6 Reassessing the ranking on PaySim
 
@@ -249,15 +249,15 @@ The card-payment audits tell us which fraud cases current rankings miss. Mobile 
 
 # 5. Conclusion and limitations
 
-**Start with the workload investigators can handle.** The same 1% budget gives 7.7 slots per fraud on ULB, 3.1 on PaySim and 1.1 on Handbook. In the ULB test period, random forest leads under the smallest budget and ties weighted LR at 1%, where validation selected weighted LR. Doubling the budget from 0.5% adds one detection and 283 normal reviews. At the 50:1 cost ratio, the extra workload costs more than the one additional detection saves. On Handbook, even a modest change in which cases receive a slot can affect how many frauds the list finds.
+**Review capacity changes which model leads and the return from additional reviews.** At 1%, there are 7.7 slots per fraud on ULB, 3.1 on PaySim and 1.1 on Handbook. On ULB, random forest leads at 0.1% and ties weighted LR at 1%, where validation favored weighted LR. Increasing the budget from 0.5% to 1% adds one detection and 283 normal reviews, raising loss under the assumed 50:1 cost ratio.
 
-**Check what improves the funded list.** Evaluate models at the actual cutoff on a later test period and report AP alongside detections and fraud amount covered. SMOTE improves AP over ordinary LR, while yielding no gain over weighted LR at 1%. Applying an amount-based reordering within the same budget displaces 14 frauds. On Handbook, the short replay gives no benefit from diverting slots to exploration, while the focused three-payment feature improves the history-based list. On ULB, half the labels nearly match the full-label fit, which gives the steadiest 1% counts. Amount has the largest permutation effect. In Handbook, LR is more stable than IF when earlier events are missing.
+**Higher AP can leave detections unchanged at the review cutoff.** SMOTE raises AP over ordinary LR and finds one fewer fraud than weighted LR at 1%. Risk × amount reranking loses 14 ULB detections. Half the labels nearly match the full-data count, while full labels give the steadiest results and amount has the largest permutation effect. In Handbook, broad histories reduce detections at 1%, a three-payment feature improves the history-based list, and the short exploration replay yields no gain. LR also holds up better than IF when earlier events are missing.
 
-**Inspect misses before transferring a policy.** The Handbook audit identifies compromised terminals and low-amount payments as distinct blind spots. Broad rules are useful for offline diagnosis because they describe missed cases, but their flag volume exceeds review capacity. In mobile payments, random forest has higher AP, while IF covers more fraud amount at the same detection count. Recheck both on the target workload before choosing which outcome to prioritize.
+**Aggregate counts conceal blind spots, and model rankings vary across payment settings.** Compromised terminals and low-amount payments account for distinct groups of missed frauds in Handbook. Apriori flags many of these cases, at a volume that exceeds the review budget. On PaySim, random forest leads at 0.5% and IF leads at 2%. Both find 102 frauds at 1%, with higher AP for the forest and higher amount coverage for IF.
 
-**Operational choices.** A team reviewing a ULB-like card stream could start with weighted LR at the 1% validation cutoff and benchmark a forest if its available queue is much tighter. On mobile payments, the tested forest is stronger for very short lists, while IF finds more cases and covers more amount at the widest tested budget. Amount sorting gives the team a simple benchmark against both. After choosing a list, the team can audit terminal-linked and low-amount cases separately. Groups and rules can point to cases worth investigating offline, where the rules’ flag volume does not draw staff away from the main queue.
+**Operational choices.** For a ULB-like card stream, weighted LR is a starting point at 1%, and random forest is worth validating for a much shorter list. On mobile payments, random forest is a candidate for short lists and IF256 for wider lists where amount coverage matters. Teams can validate both at their capacity against amount sorting. Clustering and rules can audit terminal-linked and low-amount fraud offline. Teams with tight queues should retain their validated baseline until risk × amount reranking, broad history summaries or a 10% exploration allocation show a gain at that capacity.
 
-**Limitations.** The additional budget sweep reuses the same chronological test splits and should be read as descriptive. We study one short real credit-card period and two simulators. Cost ratios are assumed, PaySim uses only information available at scoring, and amount covered measures exposure in the list. Estimating loss prevention requires intervention outcomes and institution-specific costs.
+**Limitations.** The budget sweep and oversampling checks reuse the same chronological splits. The study covers one short real card-payment period and two simulators. Loss estimates use an assumed cost ratio. PaySim uses only fields available at scoring, and estimating actual loss prevention requires observing what happens after review.
 
 \label{maintextend}
 
