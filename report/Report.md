@@ -57,7 +57,7 @@ Published methods address different parts of this problem. Resampling can improv
 
 Dal Pozzolo et al. [9] motivate our ULB rebalancing comparison (§4.1). Correa Bahnsen et al. [14] use a cost-based decision threshold. We hold the list size fixed and adapt their transaction-level cost (§4.2). Chugh et al. [11] motivate adding random forest and naive Bayes as PaySim baselines. The transaction types described by the simulator’s authors [3] suggest a simple priority rule (§4.6).
 
-The Handbook evaluates top-ranked cards [5]. Carcillo et al. [10] find that high-risk querying is a strong baseline and can benefit from semi-supervised learning. We test how spending limited transaction-review slots on exploration affects a short delayed-feedback replay (§4.4).
+The Handbook evaluates top-ranked cards [5]. Carcillo et al. [10] find that high-risk querying is a strong baseline and can benefit from semi-supervised learning. We test how spending limited review slots on exploration affects detections in a short delayed-feedback replay (§4.4).
 
 # 2. Problem formulation
 
@@ -83,37 +83,39 @@ PaySim [3, 4] simulates mobile-money transactions. We retain a predetermined, la
 
 ## 3.2 Training, validation and test
 
-We train on early transactions, choose settings on validation and score a later test period. Each dataset has its own fitted models. Within a dataset, all rankings compete for the same slots. The supplementary oversampling, review-policy and Handbook analyses revisit previously scored test periods.
+We fit preprocessing and models on earlier transactions, choose settings on validation and evaluate on a later period. These chronological splits and strictly past histories control look-ahead leakage. Each dataset has its own models, and all rankings compete for the same slots within it. The supplementary analyses revisit previously scored test periods.
+
+The shared budget links five data-mining tasks: temporal preprocessing and feature construction, imbalanced and cost-sensitive classification, unsupervised clustering and anomaly scoring, Apriori rule mining, and time-aware evaluation.
 
 ## 3.3 Ranking methods and review lists
 
 We compare logistic regression (LR), Gaussian naive Bayes, a decision tree and random forest. Weighted LR gives each example a weight inversely proportional to its class frequency, so fraud and normal cases contribute equal total weight to training. Undersampling removes normal examples. SMOTE [12] and robROSE [13] instead add synthetic fraud examples (Appendix D).
 
-K-means fits groups without fraud labels. The centroid-distance ranking gives higher scores to transactions farther from the center of their group. Isolation Forest (IF) scores how easily random trees isolate a transaction [6]. IF4096 and IF256 use up to 4,096 and 256 training examples per tree, respectively. We select anomaly configurations on a chronological 80/20 split within training.
+K-means gives each payment a hard assignment to the nearest centroid in standardized Euclidean space. This favors compact groups and lets us use centroid distance as an anomaly score. We choose the cluster count by training silhouette and use adjusted Rand index (ARI) to check agreement across seeds (Appendix C). Isolation Forest (IF) uses a different signal: shorter paths in random partition trees indicate easier isolation [6]. The suffix gives the maximum training examples per tree. ULB selects IF4096 on an inner chronological 80/20 split. Handbook and PaySim use a fixed IF256 baseline.
 
 We compare model-based rankings with amount sorting and random selection. Mixed lists allocate a fixed share of the review budget to each ranking and skip duplicates. A separate policy applies a score threshold fixed on validation.
 
 ## 3.4 History and robustness
 
-The current-payment view has three features: amount and sine and cosine encodings of time of day. For each of the previous one-day and seven-day windows, the customer view adds the number and mean amount of earlier payments, an indicator for no history, the ratio of the current amount to the earlier mean, and an indicator that the ratio is unavailable. These additions give 13 features. The terminal view adds count, mean amount and a no-history indicator per window, for nine features. The combined view has 19 features. The relation variant adds separate measures of activity in the customer–terminal network; the history windows exclude the payment being scored and all other payments at the same time.
+The current-payment view has three features: amount and sine and cosine encodings of time of day. For both the 1-day and 7-day lookback windows, the customer view adds five features per window: transaction count, mean amount, a no-history flag, the ratio of the current amount to that mean, and an indicator for missing ratios. Combined with the three current-payment features, this yields 13 inputs. The terminal view adds count, mean amount and a no-history indicator per window, for nine features. The combined view has 19 features. The relation variant adds separate measures of activity in the customer–terminal network; the history windows exclude the payment being scored and any other transactions sharing its timestamp.
 
 The static Handbook comparisons use weighted LR and IF256 on these views. An exploratory check adds a feature based on the last three payments. To test label availability, frozen weekly snapshots simulate delays of 0, 1 and 7 days, while a separate daily replay evaluates review feedback after two days. A robustness test removes 0%, 10% or 30% of earlier events from the feature histories while keeping the scored transactions and their labels fixed.
 
 ## 3.5 Ranking by expected fraud loss
 
-Let S be a list of exactly K transactions, pᵢ the calibrated fraud probability for transaction i, Aᵢ its amount and c the cost of one review. Under a simplified model where a review avoids the full fraudulent amount, the expected loss is
+Let S be a list of exactly K transactions, pᵢ the calibrated fraud probability for transaction i, Aᵢ its amount and c the cost of one review. If reviewing a fraud avoids its full amount, the expected loss is
 
-**L(S) = K × c + Σᵢ∉S pᵢ Aᵢ = K × c + Σᵢ pᵢ Aᵢ − Σᵢ∈S pᵢ Aᵢ.**
+$$L(S) = Kc + \sum_{i\notin S} p_i A_i = Kc + \sum_i p_i A_i - \sum_{i\in S} p_i A_i.$$
 
-The first two terms are constant across lists with the same K. Minimizing expected loss therefore puts the K largest pᵢ Aᵢ scores on the list. This adapts the transaction-specific loss in Correa Bahnsen et al. [14] to a fixed workload. We test risk alone, amount alone and their product. The measured amount in a list describes exposure; it cannot establish how much money an investigator could recover.
+With K fixed, the review bill is the same for every list. Probability × amount estimates what a review could save under these assumptions, so the model favors the K largest pᵢ Aᵢ scores [14]. On ULB, risk alone finds more fraud and covers more fraud value (§4.2).
 
 ## 3.6 Blind spots and evaluation
 
-We use K-means on ULB and a Gaussian mixture model (GMM) on Handbook to compare the share of fraud found in groups of similar transactions. The Handbook GMM is fitted on training data using log-transformed, standardized payment amount and one-day activity counts for the customer and terminal. We use the highest posterior probability to assign a payment to one of three groups ordered by training mean amount. The simulator’s fraud-mechanism labels are used separately to explain misses.
+We use K-means groups on ULB and Gaussian mixture model (GMM) groups on Handbook to compare fraud coverage within each group. Unlike centroid assignment by Euclidean distance, the GMM models a probability density with a separate variance per feature and component. Its inputs are log-transformed, standardized amounts and one-day customer and terminal activity counts. We assign each payment to its highest-posterior component and order the three components by training mean amount. Simulator fraud mechanisms provide a separate audit.
 
-Apriori treats binned numerical values as items. We compare three equal-width and equal-frequency bins and keep rules with up to two conditions that meet coverage and lift requirements in both training and validation (Appendix C). At test time we measure which missed frauds the rules flag and how many transactions they flag overall.
+Apriori mines combinations of discretized features. Equal-frequency bins tend to balance item supports, while equal-width bins can leave sparse items on skewed amounts. With three bins, the two approaches retain 21 and 15 ULB rules, respectively. We cap rules at two conditions to control their number and check coverage and lift in training and validation. High lift can coexist with low confidence when fraud is rare, so we also report Kulczynski, which gives equal weight to confidence and fraud coverage (Appendix C).
 
-We report frauds found (true positives, TP), normal transactions reviewed (false positives, FP) and frauds missed (false negatives, FN). Precision is the fraud share of the review list, and recall is the share of all fraud found. Average precision (AP) summarizes the ranking over all cutoffs [7]. Amount coverage is the share of total fraudulent transaction value in the list. Our staffing sensitivity uses loss = FP + r × FN, with r the assumed cost of a miss relative to a normal review. Appendix C reports the paired uncertainty and diagnostic checks.
+Precision@K is the share of the list that is fraud, and recall@K is the share of all fraud found. Accuracy is dominated by normal payments at fraud rates of 0.13% to 0.88%. ROC-AUC measures ranking across thresholds, where a small false-positive rate can still mean many normal reviews. AP measures how early fraud ranks across the list [7]. Moving a fraud from rank 5,000 to 1,500 can lift AP while adding zero detections in the first 568 reviews. We therefore also report top-K detections and fraud amount covered. Staffing loss is FP + r × FN, where r is the cost of a miss in units of normal reviews.
 
 # 4. Experiments and results
 
@@ -134,7 +136,7 @@ We report frauds found (true positives, TP), normal transactions reviewed (false
 | Centroid distance | 0.0460 | 37 | 531 | 50.00 | 6.51 |
 | IF4096 (selected) | 0.0660 | 41 | 527 | 55.41 | 7.22 |
 
-**The ranking changes before the cutoff.** Dal Pozzolo et al. [9] correct probabilities without changing their order. Refitting on fewer normal examples can change that order. On ULB, undersampled LR finds 25 frauds in the first 57 reviews, compared with 50 for weighted LR. The gap is only one fraud at 568. AP rewards placing frauds early throughout the ranking, so these counts can tell different stories. At the same 568-slot cutoff, SMOTE reaches 0.731 AP and finds 63 frauds; weighted LR reaches 0.748 AP and finds 64. The original robROSE implementation returns an invalid robust covariance estimate on both feature views. The method needs a valid covariance matrix to generate new samples, which can be difficult to estimate in a high-dimensional minority class. A deterministic initialization fallback completes the fit, but the adapted method finds 55 frauds on the 30-feature view (Appendix D).
+**The ranking changes before the cutoff.** Dal Pozzolo et al. [9] correct probabilities while preserving their order. Refitting after undersampling changes the learned ranking. On ULB, undersampled LR finds 25 frauds in the first 57 reviews versus 50 for weighted LR, yet the gap is only one fraud at 568. SMOTE interpolates between minority-class neighbors. It raises AP over ordinary LR, but finds 63 frauds at 568 slots versus 64 for weighted LR. robROSE’s robust covariance estimate can become ill-conditioned with sparse or collinear inputs. The default fit failed on both views. The fallback finds 55 frauds with 30 features (Appendix D).
 
 ## 4.2 Review capacity, transaction value and list design
 
@@ -160,9 +162,9 @@ A fixed score cutoff lets the workload vary. The validation cutoff gives 453 rev
 
 ## 4.3 ULB: Label availability and feature importance
 
-The list changes in §4.2 gave no evidence of an improvement at the original capacity. We now ask what supports the ranking that was selected: how many labels it needs, and which inputs it relies on. **The full-label fit catches the most fraud consistently at the cutoff.** Some partial-label fits have higher AP (Figure 4a). Their coefficients can move frauds up in some parts of the ranking and down in others. Across the tested seeds, none of those fits exceeds the full-label count at 1%.
+The 1% list gained no detections from the changes in §4.2. We next ask how many confirmed labels the ranking needs and which inputs it relies on. **More labels give steadier detections at the cutoff.** With half the labels, the model finds 63–64 frauds, close to the full-label fit’s consistent 64 (Figure 4a). That gives a team with limited labeling time a sense of what it gives up by training on fewer confirmed cases.
 
-Figure 4b shows that shuffling amount lowers AP more than shuffling any other feature. That gives us a concrete question for Handbook: does comparing an amount with a customer’s earlier payments improve the list? ULB has no account IDs to build that comparison. The simulator lets us test it while keeping the workload fixed.
+Permutation importance is a model-agnostic check that measures how much a fixed model’s score quality falls when an input is shuffled. Shuffling amount causes the largest AP drop (Figure 4b). ULB has no customer IDs, so we use Handbook to test whether an amount relative to past payments adds information. Appendix C also reports a paired time-block bootstrap that keeps neighboring transactions together when estimating uncertainty.
 
 ![Figure 4. ULB results as training labels become available, and the eight largest permutation effects. Shading shows the seed range, and error bars show standard deviations across permutations.](../results/figures/report_supervision.pdf){width=100%}
 
@@ -182,7 +184,7 @@ Handbook lets us separate how a customer usually pays from the characteristics o
 | + Both histories | 0.2130 | 334 | 0.0294 | 139 |
 | Both + relations | 0.2064 | 333 | 0.0229 | 104 |
 
-The amount-only result shows how much information the current payment already carries. The one-day and seven-day summaries share transactions, and averages can smooth over a short burst of high spending. These properties could help explain why broad histories add little to this ranking. In contrast, the three-payment feature records whether recent amounts exceed a training benchmark. **It raises history-based LR from 334 to 351 detections**, and AP rises from 0.2130 to 0.2268 when we count high payments. Keeping their order yields the same detection total. Appendix B gives the customer-relative amount comparison.
+The one-day and seven-day summaries overlap, and averages can smooth over short bursts. IF drops from 334 detections with current inputs to 55 with terminal history. One possible explanation is dimensionality: adding weak or redundant attributes makes a random split less likely to use the features that isolate fraud. A focused three-payment feature instead records whether recent amounts exceed a training benchmark. **It raises history-based LR from 334 to 351 detections**, with AP rising from 0.2130 to 0.2268 when we count high payments. Keeping their order gives the same detection total.
 
 ### Label delays and missing histories
 
@@ -205,9 +207,9 @@ Carcillo et al. [10] use active feedback to improve later rankings. In our 15-da
 
 The label-delay tests change the information used for fitting. Missing histories instead change the inputs used for scoring. With 30% of earlier events omitted, IF drops from 139 detections to 77–82, while weighted LR stays at 334–337. Figure B1 compares the frozen models on the same transactions and review capacity.
 
-**A relative-amount ranking finds a different set of cases.** Ranking by a payment’s size relative to that customer’s prior seven-day mean finds 255 frauds, fewer than the absolute-amount list’s 346. It still finds 46 that the absolute-amount list misses (Appendix B, Table B1). This overlap matters because a lower total can hide useful information about a group of cases that the stronger list rarely sees.
+**A relative-amount ranking finds a different set of cases.** Ranking by a payment’s size relative to that customer’s prior seven-day mean finds 255 frauds, fewer than the absolute-amount list’s 346. It still finds 46 that the absolute-amount list misses (Appendix B, Table B1). These 46 unique detections matter because a lower total count can hide useful signals on cases that the stronger list misses.
 
-**The effect of broad histories changes with capacity.** With 729 reviews, current-payment LR finds 325 frauds and the model with both histories finds 305. At 2,915 reviews the counts are nearly equal (360 and 359). Customer history alone finds 367 at the wider cutoff. Broad history mainly alters which transactions come early enough for the tight list, and its effect also depends on which history is added (Figure 7a).
+**The effect of broad histories changes with capacity.** With 729 reviews, current-payment LR finds 325 frauds and the model with both histories finds 305. At 2,915 reviews the counts are nearly equal (360 and 359). Customer history alone finds 367 at the wider cutoff. Broad history mainly alters which transactions rank high enough to enter the tight list, and its effect also depends on which history is added (Figure 7a).
 
 ## 4.5 Blind spots in the ULB and Handbook review lists
 
@@ -217,7 +219,7 @@ The terminal-compromise scenario labels transactions at a compromised terminal d
 
 ![Figure 5. Fraud detected by the 1% LR and IF review lists or flagged by Apriori rules, by Handbook mechanism. Counts at right are cases covered / all fraud in the mechanism. Gray shows fraud left uncovered.](../results/figures/report_mechanisms.pdf){width=100%}
 
-The GMM audit groups payments by observed characteristics. The lowest-amount group receives two reviews and none of its 141 frauds is found (Table 5). Overall detection counts hide this blind spot.
+The lowest-amount group contains 22,516 payments. The model sends only two for review and misses all 141 frauds in that group. The highest-amount group receives 991 of 1,458 slots (Table 5). The list therefore gives routine small payments little attention. Apriori helps describe missed cases, and its total flag count shows how much extra work the rules would entail.
 
 **Table 5. Handbook history-based LR review list by GMM group. Component 1 is the lowest-amount group.**
 
@@ -237,25 +239,25 @@ The card-payment audits tell us which fraud cases current rankings miss. Mobile 
 
 ![Figure 6. PaySim ranking and fraud amount coverage at 1% review capacity. Larger points indicate more detected frauds. The dashed line connects methods for which no other tested method is at least as good on all three metrics and better on one. The values beside markers give detections.](../results/figures/report_paysim_tradeoff.pdf){width=100%}
 
-**The tie occurs at a specific cutoff.** At 645 reviews, random forest finds 95 frauds and IF finds 35. At 2,578 reviews, IF finds 143 and covers about 86% of fraud amount, while the forest stays at 102 and 71%. Amount sorting finds 131 at the widest cutoff. Across all three datasets, changing the budget can change which ranking or feature view is preferred. The PaySim results also show why model comparisons should report the specific workload rather than assuming that a ranking that wins at one cutoff will win at another.
+**The tie occurs at a specific cutoff.** At 645 reviews, random forest finds 95 frauds and IF finds 35. At 2,578 reviews, IF finds 143 and covers about 86% of fraud amount, while the forest stays at 102 and 71%. Both forest cutoffs fall in the zero-score tie. The added 1,289 reviews are ordered by row ID, and none is fraudulent. Amount sorting finds 131 at the widest cutoff. Across the three datasets, changing capacity can change which ranking or feature view works best.
 
-![Figure 7. Detections at three review budgets on Handbook and PaySim. The same fitted rankings are used at all three cutoffs. See Table B4 for exact counts and amount coverage.](../results/figures/report_cross_budget.pdf){width=100%}
+![Figure 7. Detections at three review budgets on Handbook and PaySim. The same fitted rankings are used at all three cutoffs. See Table B2 for exact counts and amount coverage.](../results/figures/report_cross_budget.pdf){width=100%}
 
 \clearpage
 
-**Comparison with published baselines.** At a fixed cutoff, SMOTE’s AP gain does not beat weighted LR in detections, while robROSE needs a numerical fallback [9, 12, 13]. The cost-based method in [14] can vary the workload. At a fixed workload, our amount-weighted list loses 14 detections. The short Handbook replay also gives no gain from exploration [5, 10]. In PaySim, classifier and type-rule comparisons likewise depend on which outcomes are measured [3, 11].
+**Comparison with published baselines.** At a fixed cutoff, SMOTE’s AP gain does not beat weighted LR in detections, while robROSE needs a numerical fallback [9, 12, 13]. The cost-based method in [14] can vary the workload. At a fixed workload, our amount-weighted list loses 14 detections. The short Handbook replay also gives no gain from exploration [5, 10]. In PaySim, classifier and type-rule comparisons likewise depend on whether models are judged by AP, detection count or fraud amount covered [3, 11].
 
 # 5. Conclusion and limitations
 
 **Start with the workload investigators can handle.** The same 1% budget gives 7.7 slots per fraud on ULB, 3.1 on PaySim and 1.1 on Handbook. In the ULB test period, random forest leads under the smallest budget and ties weighted LR at 1%, where validation selected weighted LR. Doubling the budget from 0.5% adds one detection and 283 normal reviews. At the 50:1 cost ratio, the extra workload costs more than the one additional detection saves. On Handbook, even a modest change in which cases receive a slot can affect how many frauds the list finds.
 
-**Check what improves the funded list.** Evaluate models at the actual cutoff on a later test period and report AP alongside detections and fraud amount covered. SMOTE improves AP over ordinary LR, while yielding no gain over weighted LR at 1%. Applying an amount-based reordering within the same budget displaces 14 frauds. On Handbook, the short replay gives no benefit from diverting slots to exploration, while the focused three-payment feature improves the history-based list. These comparisons show why each proposed change needs to earn a place under the same operational constraint.
+**Check what improves the funded list.** Evaluate models at the actual cutoff on a later test period and report AP alongside detections and fraud amount covered. SMOTE improves AP over ordinary LR, while yielding no gain over weighted LR at 1%. Applying an amount-based reordering within the same budget displaces 14 frauds. On Handbook, the short replay gives no benefit from diverting slots to exploration, while the focused three-payment feature improves the history-based list. On ULB, half the labels nearly match the full-label fit, which gives the steadiest 1% counts. Amount has the largest permutation effect. In Handbook, LR is more stable than IF when earlier events are missing.
 
 **Inspect misses before transferring a policy.** The Handbook audit identifies compromised terminals and low-amount payments as distinct blind spots. Broad rules are useful for offline diagnosis because they describe missed cases, but their flag volume exceeds review capacity. In mobile payments, random forest has higher AP, while IF covers more fraud amount at the same detection count. Recheck both on the target workload before choosing which outcome to prioritize.
 
 **Operational choices.** A team reviewing a ULB-like card stream could start with weighted LR at the 1% validation cutoff and benchmark a forest if its available queue is much tighter. On mobile payments, the tested forest is stronger for very short lists, while IF finds more cases and covers more amount at the widest tested budget. Amount sorting gives the team a simple benchmark against both. After choosing a list, the team can audit terminal-linked and low-amount cases separately. Groups and rules can point to cases worth investigating offline, where the rules’ flag volume does not draw staff away from the main queue.
 
-**Limitations.** The additional budget sweep reuses the same inspected chronological test periods and is descriptive. We study one short real credit-card period and two simulators. Cost ratios are assumed, PaySim uses only information available at scoring, and amount covered measures exposure in the list. Estimating loss prevention requires intervention outcomes and institution-specific costs.
+**Limitations.** The additional budget sweep reuses the same chronological test splits and should be read as descriptive. We study one short real credit-card period and two simulators. Cost ratios are assumed, PaySim uses only information available at scoring, and amount covered measures exposure in the list. Estimating loss prevention requires intervention outcomes and institution-specific costs.
 
 \label{maintextend}
 
@@ -305,43 +307,33 @@ OpenAI Codex and ChatGPT were used to refactor and check code, generate and impr
 
 # Appendix A. Reproducing the results
 
-Run these commands from the project root after installing the pinned dependencies and placing the datasets as described in the README. The submission ZIP includes all three datasets at their default paths.
+Install the pinned dependencies and run from the project root. The bundled datasets are already in the default paths described in the README.
 
-**Formal experiments.** Rebuild and check the three datasets’ formal results.
+**Formal experiments**
 
 ```bash
 python code/main.py --reproduce-final --output data/reproduction
 ```
 
-The verification summary is in `data/reproduction/reproduction.json`. Rebuilt tables and figures are in `data/reproduction/results/`.
+The verification summary is in `data/reproduction/reproduction.json`. Tables and figures are in `data/reproduction/results/`.
 
-**Handbook supplemental analyses.** Rebuild the feedback replay, history-pattern comparison and group diagnostics.
-
-```bash
-python code/workflows/build_supplement.py data/handbook/v1/transactions.csv --output data/supplement_rebuilt.json
-```
-
-**Additional review policies and classifiers.** Rebuild the ULB value ranking, the PaySim rule and classifier comparisons, and the budget sensitivity and terminal-compromise counts for Handbook and PaySim.
+**Handbook supplements and retrospective review policies**
 
 ```bash
+python code/workflows/build_supplement.py data/handbook/v1/transactions.csv \
+  --output data/supplement_rebuilt.json
 python code/workflows/compare_review_policies.py --output data/review_policy_rebuilt.json
 ```
 
-Compare the nested budget outputs in the `budget_sweep` fields. Appendix D’s oversampling analysis has separate [reproduction instructions](https://github.com/congrenhang-ship-it/AIAA3111-Group20/tree/1f1056f463392b37ad7ebecf07e3b9af2c958d2a), including the pinned R dependencies.
-
-\clearpage
+See the README for the bundled Appendix D runner, pinned upstream robROSE source and R dependencies. The cross-budget outputs are in the `budget_sweep` fields.
 
 # Appendix B. Supplemental review-list analyses
 
-The Handbook additions reuse the previously examined time split and are exploratory.
+**Feedback replay (Table 4).** Begin with labeled days 0–29. From day 30, each policy reviews 100 transactions per day. Exploration assigns ten slots to random selection or to scores closest to 0.5 outside the first 90. Labels arrive two days later. The model refits every three days and is evaluated on days 45–59, with three seeds for random exploration.
 
-**Review feedback (Table 4).** Start with labeled days 0–29 and review 100 transactions per day from day 30. Exploration assigns ten slots to a random draw or the scores closest to 0.5 outside the first 90. Labels from day $d$ become available on day $d+2$. Refitting every third day uses the initial training rows and only the available reviewed labels. Evaluate on days 45–59. The random-policy range uses three seeds.
+**Three-payment history.** Encode up to eight high/low patterns from the last three strictly earlier payments within seven days, using the training median as the cutoff. The unordered variant counts high payments. Rows with fewer than three earlier payments have no pattern indicator.
 
-**Ordered history.** Encode the last three strictly earlier customer transactions within seven days using the training median amount. The unordered version counts high amounts. The ordered version uses eight binary patterns. Rows with fewer than three eligible events have no pattern indicator. Both use the same model and base features.
-
-**Missed groups.** Fit a three-component Gaussian mixture on training log amounts and 1-day customer and terminal counts after scaling. Assign by highest membership and order components by increasing training mean log amount. All rows share the original 1% review list.
-
-**Customer-relative amount.** Divide current amount by the customer’s mean amount over strictly earlier transactions in the last seven days. Put rows without a positive historical mean last and break ties by row ID.
+**Relative amount.** Divide the payment amount by the customer’s strictly earlier seven-day mean. Rows without a positive mean rank last, with ties broken by row ID. The two lists share 209 frauds. Their union finds 392 across 2,526 reviews.
 
 **Table B1. Absolute amount versus customer-relative amount on Handbook.**
 
@@ -350,35 +342,9 @@ The Handbook additions reuse the previously examined time split and are explorat
 | Absolute amount | 1,458 | 346 | 0.2693 |
 | Customer-relative amount | 1,458 | 255 | 0.1034 |
 
-The two lists share 209 frauds. Relative amount finds 46 outside the absolute-amount list. Combining them would find 392 frauds in 2,526 reviews.
+![Figure B1. Handbook robustness to missing earlier events. Shading shows the range across three seeds. Recall uses the same 1% review budget.](../results/figures/report_stress.pdf){width=82%}
 
-**Missing-history stress test.** Figure B1 gives the full AP and recall curves for the fixed Handbook models.
-
-![Figure B1. Handbook robustness to missing earlier events. Shading shows the range across three seeds. Recall uses the same 1% review budget.](../results/figures/report_stress.pdf){width=100%}
-
-\clearpage
-
-### Supplementary result tables
-
-**Table B2. Counts by Handbook fraud mechanism. Model detections use the global 1% history-based lists.**
-
-| Fraud mechanism | Frauds | LR found | IF found | Covered by rules |
-| --- | ---: | ---: | ---: | ---: |
-| High amount | 73 | 70 | 7 | 73 |
-| Terminal compromise | 800 | 4 | 9 | 650 |
-| Leaked credentials | 407 | 260 | 123 | 399 |
-
-**Table B3. PaySim test at 1,289 reviews across 128,873 transactions, including 413 frauds.**
-
-| PaySim method | AP | TP | Precision (%) | Recall (%) |
-| --- | ---: | ---: | ---: | ---: |
-| Amount | 0.0798 | 94 | 7.29 | 22.76 |
-| Weighted LR | 0.0634 | 80 | 6.21 | 19.37 |
-| Random forest | 0.0911 | 102 | 7.91 | 24.70 |
-| Gaussian NB | 0.0324 | 18 | 1.40 | 4.36 |
-| IF256 | 0.0447 | 102 | 7.91 | 24.70 |
-
-**Table B4. Budget sensitivity for Handbook and PaySim. Each cell gives detections / fraud amount covered (%). The review counts are 729, 1,458 and 2,915 on Handbook and 645, 1,289 and 2,578 on PaySim.**
+**Table B2. Detections / fraud amount covered (%) at three budgets.** Handbook slots: 729, 1,458 and 2,915. PaySim slots: 645, 1,289 and 2,578.
 
 | Budget comparison | 0.5% | 1% | 2% |
 | --- | ---: | ---: | ---: |
@@ -391,19 +357,11 @@ The two lists share 209 frauds. Relative amount finds 46 outside the absolute-am
 | PaySim · Random forest | 95 / 68.1 | 102 / 71.4 | 102 / 71.4 |
 | PaySim · IF256 | 35 / 34.6 | 102 / 79.0 | 143 / 86.4 |
 
-\clearpage
+# Appendix C. Formal-test diagnostics
 
-# Appendix C. Additional formal-test diagnostics
+**Model settings.** LR and Gaussian naive Bayes use standard scaling, and random forest uses 100 trees. The undersampled ULB fit uses 342 fraud and 342 normal examples. Anomaly selection uses detections at 1%, then AP (seeds 42–44).
 
-**Model settings.** LR and Gaussian naive Bayes use StandardScaler; trees use unscaled inputs. Random forest uses 100 trees. Undersampled LR fits its scaler on 342 fraud and 342 normal rows. The selected IF uses 100 trees and 4,096 samples per tree. The anomaly comparison selects by mean detections at 1%, then AP, on an inner chronological 80/20 training split with seeds 42, 43 and 44.
-
-**Review and rule checks.** List mixtures test five shares for the first ranking, from 0% to 100% in steps of 25 percentage points. The classifier–IF comparison favors a single ranking on a validation tie. For each rule, support is the number of transactions meeting the rule and labelled fraud divided by all transactions. Confidence divides that same count by rule coverage, lift divides confidence by fraud prevalence, and Kulczynski averages confidence and the share of all frauds covered. Rule unions count each payment once.
-
-**Cluster geometry.** On the fixed training sample, $k=3$ has silhouette 0.1537 and seed-agreement ARI 0.5558 versus 0.0669 and 0.1530 at $k=5$. SSE decreases with more clusters. The seed comparison measures agreement on the same unlabeled sample.
-
-**Ranked errors.** Shuffling Amount, V14 and V2 produces the three largest mean AP decreases. One normal transaction ranks third, while a missed fraud ranks 783rd under the selected ULB LR. The shortlist contains ranks 1–568.
-
-**Rule checks.** Apriori uses three equal-width or equal-frequency bins and at most two antecedents. Retained rules cover at least 20 transactions and five frauds and have lift above one in both training and validation. Equal-frequency binning retains 21 ULB and 19 Handbook rules versus 15 and 6 under equal-width binning. A rule can have high lift and low confidence when fraud is rare. Appendix A identifies the detailed rule outputs.
+**Cluster and rule checks.** For $k=3$, silhouette is 0.1537 and seed-agreement ARI is 0.5558 (0.0669 and 0.1530 for $k=5$). Rules must cover at least 20 payments and five frauds, with lift above one in training and validation. Rule unions count each payment once.
 
 **Table C1. Paired test differences, weighted LR minus IF4096 at 1%.**
 
@@ -411,8 +369,6 @@ The two lists share 209 frauds. Relative amount finds 46 outside the absolute-am
 | --- | ---: | ---: | ---: | ---: |
 | Paired rows (500) | 0.6815 | [0.5763, 0.7710] | 31.08 | [20.83, 41.78] |
 | Time blocks (200) | 0.6815 | [0.5469, 0.7926] | 31.08 | [18.69, 44.24] |
-
-The block interval is wider for this fixed-model comparison. It accounts for some time dependence by resampling transactions together within blocks.
 
 **Table C2. Handbook test using pre-test rolling snapshots, K=1,458.**
 
@@ -423,19 +379,13 @@ The block interval is wider for this fixed-model comparison. It accounts for som
 | Weekly, 1 day | 0.2138 | 339 | 26.48 |
 | Weekly, 7 days | 0.2156 | 340 | 26.56 |
 
-The rolling snapshots only use labels available at their development cutoff.
-
-\clearpage
-
 # Appendix D. ULB oversampling under a fixed review budget
 
-The ULB baseline comparison varies how logistic regression handles class imbalance. This retrospective extension asks whether adding synthetic fraud examples makes better use of the same 568 slots. It reuses the deduplicated chronological 60/20/20 split and preserves the natural class mix in validation and test. The project feature view uses all 30 inputs and regularized LR. The paper-style view uses V1–V28 and log(1 + Amount) with unpenalized LR. Resampling and feature scaling use training data only.
+**Protocol.** The 30-feature view uses regularized LR. The paper-style view uses V1–V28 and log(1 + Amount) with unpenalized LR. Both samplers increase training frauds from 342 to 3,420 (seeds 42–44). SMOTE uses five neighbors. Validation ranks methods by detections at 568, then AP.
 
-SMOTE interpolates among five minority-class neighbors [12]. The robROSE implementation generates examples from robust estimates of the minority distribution [13]. Both approaches increase the 342 training frauds to 3,420 across seeds 42, 43 and 44. The tenfold setting follows the paper’s simulation experiment. Our credit-card comparison uses chronological holdout, log(1 + Amount) and scikit-learn LR. The results apply to that protocol. Validation ranks each method family by mean detections at 568, then mean AP.
+**robROSE fallback.** The default MCD fit failed in all six runs. A deterministic initialization allowed all six to finish without discarding original training rows.
 
-The unmodified robROSE pipeline failed on both feature views for all three seeds when the default minimum covariance determinant (MCD) fit returned invalid values. The adapted run retries MCD with deterministic initialization when the original fit is invalid. All six adapted runs completed and retained every original training transaction. The original failures are recorded separately.
-
-**Table D1. ULB validation and retrospective test at 568 reviews. AP is the mean across the three predefined seeds for oversampling. Counts show the seed range when it varies.**
+**Table D1. ULB validation and test at 568 reviews.** Oversampling AP is averaged across three seeds. Counts show the seed range where it varies.
 
 | Feature view | Method | Val. AP | Val. TP | Test AP | Test TP |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -445,7 +395,3 @@ The unmodified robROSE pipeline failed on both feature views for all three seeds
 | Paper-style (29) | LR | 0.6167 | 48 | 0.6963 | 63 |
 | Paper-style (29) | SMOTE + LR | 0.6968 | 48 | 0.7334 | 63–64 |
 | Paper-style (29) | Adapted robROSE + LR | 0.4037 | 41–43 | 0.5806 | 54–57 |
-
-The validation choice stays with weighted LR for the project features and favors SMOTE for the paper-style features. With project features, SMOTE improves test AP over ordinary LR (0.691 to 0.731) but finds 63 frauds versus 64. The adapted robROSE fit runs successfully and finds fewer frauds than either. This comparison reuses the same ULB test split at the fixed review budget.
-
-The source and setup instructions are listed in Appendix A.

@@ -318,9 +318,8 @@ def audit_tables():
             raise ValueError('Report numerical table differs from source: ' + name)
         checked.append(name if second_header is None else name + ' / ' + second_header)
 
-    u, e, h, d, p = (read(n) for n in [
-        'ulb_test', 'c_extensions_test', 'handbook_test', 'handbook_d_test', 'paysim_test'])
-    if any(v['phase'] != 'test' for v in [u, e, h, d, p]):
+    u, e, h = (read(n) for n in ['ulb_test', 'c_extensions_test', 'handbook_test'])
+    if any(v['phase'] != 'test' for v in [u, e, h]):
         raise ValueError('Report figures/tables require formal test results')
     freeze = read('group_freeze')
     rows = []
@@ -365,21 +364,6 @@ def audit_tables():
         m=h['metrics'][name];q=budget(m)
         rows.append([label,f"{m['AP']:.4f}",q['TP'],f"{q['recall_at_k']*100:.2f}"])
     check('History LR snapshot',rows)
-    mechanisms = {1: 'High amount', 2: 'Terminal compromise', 3: 'Leaked credentials'}
-    check('Fraud mechanism',[[mechanisms[int(r['scenario'])],r['frauds'],r['models']['classifier']['TP'],r['models']['IF']['TP'],r['rule_covered_frauds']]
-                            for r in d['mechanisms'] if r['frauds']])
-    rows=[]
-    for name,label in [('amount','Amount'),('weighted_lr','Weighted LR'),('fixed_if','IF256')]:
-        m=p['metrics'][name];q=budget(m)
-        rows.append([label,f"{m['AP']:.4f}",q['TP'],f"{q['precision_at_k']*100:.2f}",f"{q['recall_at_k']*100:.2f}"])
-    extra = read('review_policy_comparison')['paysim']['test']
-    for name, label in [('random_forest', 'Random forest'), ('gaussian_nb', 'Gaussian NB')]:
-        result = extra[name]
-        tp = result['frauds_found']
-        rows.insert(-1, [label, f"{result['AP']:.4f}", tp,
-                         f"{100*tp/result['reviews']:.2f}",
-                         f"{100*tp/(tp+result['frauds_missed']):.2f}"])
-    check('PaySim method', rows)
     supplement = read('review_supplement')
     def span(records, field):
         values = [record[field] for record in records]

@@ -26,7 +26,7 @@ from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
-from preprocessing import load_data, split_data, get_features, data_sha256, ULB_SHA256
+from preprocessing import load_data, split_data, get_features, data_sha256, source_commit, ULB_SHA256
 from evaluation import evaluate_scores, partition_description
 from classification import train_model, score_model
 
@@ -152,7 +152,9 @@ def summarize(prefix="literature"):
             if "robrose_detmcd_lr" in set(frame.family) else
             "Author robROSE failed on all six configurations; no scores imputed.")
     figure.suptitle("ULB retrospective literature-method comparison\nBars: mean; whiskers: three-seed range where applicable (not confidence intervals).\n"+note,fontsize=12)
-    figure.savefig(ROOT/f"results/figures/{prefix}_comparison.png",dpi=180)
+    figures = ROOT / "results" / "figures"
+    figures.mkdir(parents=True, exist_ok=True)
+    figure.savefig(figures / f"{prefix}_comparison.png", dpi=180)
     plt.close(figure)
 
 
@@ -173,7 +175,7 @@ def run(args):
     output = args.output.resolve()
     source = args.author_source.resolve()
     provenance = {"python": platform.python_version(), "data_sha256": raw_hash,
-                  "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                  "source_commit": source_commit(ROOT),
                   "runner_sha256": file_hash(Path(__file__)),
                   "bridge_sha256": file_hash(ROOT/"code/validation/reproduce_robrose.R"),
                   "adapter_sha256": file_hash(ROOT/"code/validation/robrose_mcd_adapter.R") if args.mcd_repair else None,

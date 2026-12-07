@@ -29736,12 +29736,12 @@
     "code/temporal.py": "cd5b37cc8c257b1a5a2a2b10d7645b5106589dded1f5d0f18d5c237a3b0f2c25",
     "code/unsupervised.py": "d08123198500c40771250c671f644bc8b905e12748a22decf6402001de5c992d",
     "code/validation/check_d_freeze.py": "f47d0ddc7ca90127cdb71def95bf0104b186aae10da83123f9e80f0d51325cc2",
-    "code/validation/compare_literature.py": "34e60c255404c23b43cc09786493e874845c6d00a539f237a98f2608e5fd46ee",
+    "code/validation/compare_literature.py": "32455164e5178f0638a96a235974bd16ce24a35c6878ef9e19f9686654be90c3",
     "code/validation/run_b_validation.py": "9467479f94d5920802dc0d58525c5b0c2f9834b0f6fc385b5de9990252175b69",
     "code/validation/run_d_validation.py": "64b57662bf2c2b5a53c3b462043e0abf29359d3219cd44fe0a26175eaa1a4b37",
     "code/validation/test_classification.py": "8a792349614f221d207ab356d7984170d9a14c4f5fdd5f8e5b06bdabf0799cb2",
     "code/workflows/build_supplement.py": "e5acf34241d1b4332a777667cf91cf73ed484e880297c5bad49cf69593775d37",
-    "code/workflows/compare_review_policies.py": "977416d2bfe015d9917556064288b9811cf39c3a27859715b0b45a435e5e56cc",
+    "code/workflows/compare_review_policies.py": "496cae3b8af69606320798a9448fb6093e802cc94abf30fffe1bd0b8d4936677",
     "code/workflows/download_data.py": "98596ff062e1fd98916b988393e0d01ec8db16347bcd4a8e0639892dd7d1f653",
     "code/workflows/finalize.py": "1a9ca0ab5454dd957e9a6fcde01dec9e6a63ef85739dfb80497430aa1ef1e30c",
     "requirements.txt": "a7342b928446c04f31b418254d672920c3410ff068a800ec1e4500bf20e00a60",
@@ -29989,6 +29989,19 @@
         "code/workflows/compare_review_policies.py"
       ],
       "reason": "Extend the standalone retrospective workflow with fixed-ranking budget sweeps. The formal training and scoring workflow does not import it.",
+      "models_unchanged": true,
+      "parameters_or_reference_results_reselected": false
+    },
+    {
+      "revision_type": "register_exported_literature_runner_and_paysim_cutoff_audit",
+      "date": "2026-12-07",
+      "reference_commit": "16471b67ecaa5023ea97b9b5626c9c6721f4e589",
+      "previous_freeze_sha256": "93d1c0a4aa93f4a40c7bad0bad29a8d38b231643ad322adb433a4bf97c7d356e",
+      "changed_files": [
+        "code/validation/compare_literature.py",
+        "code/workflows/compare_review_policies.py"
+      ],
+      "reason": "Record the standalone literature runner and PaySim forest tie audit. Formal models, evaluation and thresholds are unchanged.",
       "models_unchanged": true,
       "parameters_or_reference_results_reselected": false
     }

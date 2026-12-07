@@ -128,7 +128,26 @@ python code/workflows/compare_review_policies.py --output data/review_policy_reb
 
 脚本沿用冻结的数据划分与审核预算，并先核对原基线。在 ULB 上比较按风险、金额和预期损失排序。在 PaySim 上比较按交易类型优先与纯金额排序，并补跑随机森林和高斯朴素贝叶斯。回溯实验的原始汇总见 [review_policy_comparison.json](results/tables/review_policy_comparison.json)。Handbook 与 PaySim 在 0.5%、1% 和 2% 下比较同一排序的检出和金额覆盖，Handbook 另报终端受损欺诈检出。解释见报告 §4.2、§4.4–4.6 和附录 B。
 
-附录 D 的 SMOTE 和 robROSE 对照保存在[固定的文献实验版本](https://github.com/congrenhang-ship-it/AIAA3111-Group20/tree/1f1056f463392b37ad7ebecf07e3b9af2c958d2a)。运行方法、R 依赖、作者代码版本和两套输出见[分支说明](https://github.com/congrenhang-ship-it/AIAA3111-Group20/blob/1f1056f463392b37ad7ebecf07e3b9af2c958d2a/report/B_CLASSIFICATION.md)。在独立 checkout 运行，不需要改动 main 的正式冻结。
+### ULB paper comparison in Appendix D
+
+The repository includes the Python runner, R bridge, deterministic MCD adapter, and reference JSON for the unmodified and adapted experiments. Use the bundled ULB data and the pinned Python environment above. The reference run used R 4.6.2, MASS 7.3-66 and robustbase 0.99-7. Install those R packages and their dependencies (including DEoptimR) in your R library or in `data/r_library`. See [MASS on CRAN](https://cran.r-project.org/package=MASS) and [robustbase on CRAN](https://cran.r-project.org/package=robustbase) for current and archived releases.
+
+Fetch the original robROSE implementation at the revision declared in the runner:
+
+```bash
+git clone https://github.com/SebastiaanHoppner/robROSE.git data/literature_source/robROSE
+git -C data/literature_source/robROSE checkout 7b72479dae2ceae5f96dc52e3da66e25807d5607
+```
+
+The first run records the unmodified sampler outcome. The second and third commands fit and then score the repaired comparison. Pass the full path to your own Rscript executable on Windows.
+
+```bash
+python code/validation/compare_literature.py --phase development --rscript "$(command -v Rscript)"
+python code/validation/compare_literature.py --phase development --mcd-repair --rscript "$(command -v Rscript)"
+python code/validation/compare_literature.py --phase test --mcd-repair --rscript "$(command -v Rscript)"
+```
+
+The development reference for the unmodified sampler is `results/tables/literature_development.json`. For Table D1, compare the adapted development and test results with `literature_mcd_repaired_development.json` and `literature_mcd_repaired_test_extension.json` in the same directory. The fixed original R source is obtained above, while both versions of the runner are available through the same bundled entry point.
 
 ## 报告与海报
 

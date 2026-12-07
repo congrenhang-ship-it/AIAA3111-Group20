@@ -1,6 +1,6 @@
 {
   "phase": "retrospective_test",
-  "freeze_sha256": "93d1c0a4aa93f4a40c7bad0bad29a8d38b231643ad322adb433a4bf97c7d356e",
+  "freeze_sha256": "11fdeaf6de20bead7506b97107fbb9833debd97afa0fd38394dd64b8f9558d9b",
   "tie_break": "Stable row ID ascending after score and any priority tier",
   "ulb": {
     "partitions": {
@@ -175,6 +175,13 @@
         "time_max": 2667600.0,
         "row_ids_sha256": "8ff427d435f5473a29e3dd98706743e8a8cb2153919ef1a2d733c38ba949b0f9"
       }
+    },
+    "random_forest_1pct_to_2pct": {
+      "score_at_1pct": 0.0,
+      "score_at_2pct": 0.0,
+      "additional_reviews": 1289,
+      "additional_frauds_found": 0,
+      "distinct_scores_in_additional_reviews": 1
     },
     "priority_types": [
       "TRANSFER",

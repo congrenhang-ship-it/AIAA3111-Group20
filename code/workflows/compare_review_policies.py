@@ -187,8 +187,20 @@ def compare_paysim(path, freeze, formal):
             if method in formal["metrics"]:
                 verify_baseline(summary, formal, method)
             sweep[str(fraction)][method] = summary
+    wide_budget = sweep["0.02"]["random_forest"]["reviews"]
+    forest_order = orders["random_forest"]
+    forest_scores = scores_by_method["random_forest"]
+    extra_rows = forest_order[budget:wide_budget]
+    forest_extension = {
+        "score_at_1pct": float(forest_scores[forest_order[budget - 1]]),
+        "score_at_2pct": float(forest_scores[forest_order[wide_budget - 1]]),
+        "additional_reviews": len(extra_rows),
+        "additional_frauds_found": int(test.iloc[extra_rows].Class.sum()),
+        "distinct_scores_in_additional_reviews": len(np.unique(forest_scores[extra_rows])),
+    }
     return {
         "partitions": provenance["partitions"],
+        "random_forest_1pct_to_2pct": forest_extension,
         "priority_types": priority_types,
         "same_review_list_as_amount": bool(np.array_equal(order[:budget], amount_order[:budget])),
         "test": results,
